@@ -8,6 +8,7 @@ import 'core/theme/aura_scaffold.dart';
 import 'core/theme/pill_chip.dart';
 import 'core/theme/theme_mode.dart';
 import 'features/gallery/design_gallery_screen.dart';
+import 'features/lab/audio_lab_screen.dart';
 
 /// Override the first route, e.g. `--dart-define=INITIAL_ROUTE=/design-gallery`.
 const _initialRoute = String.fromEnvironment('INITIAL_ROUTE', defaultValue: '/');
@@ -58,6 +59,7 @@ class ArislushaiApp extends ConsumerWidget {
       routes: {
         '/': (_) => const _PlaceholderHome(),
         DesignGalleryScreen.route: (_) => const DesignGalleryScreen(),
+        AudioLabScreen.route: (_) => const AudioLabScreen(),
       },
     );
   }
@@ -78,7 +80,7 @@ class _PlaceholderHome extends StatelessWidget {
           Text('Арислушай', style: t.heroLight),
           Text('coming together', style: t.heroBold),
           const SizedBox(height: AppSpace.s24),
-          Text('Phase 0: design system only.', style: t.bodyMuted),
+          Text('Phase 1: recording and chunking.', style: t.bodyMuted),
           // Hidden in release builds; the route itself stays reachable via INITIAL_ROUTE.
           if (kDebugMode) ...[
             const SizedBox(height: AppSpace.s16),
@@ -88,6 +90,15 @@ class _PlaceholderHome extends StatelessWidget {
                 label: 'Open design gallery',
                 selected: true,
                 onTap: () => Navigator.of(context).pushNamed(DesignGalleryScreen.route),
+              ),
+            ),
+            const SizedBox(height: AppSpace.s8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PillChip(
+                label: 'Open audio lab',
+                selected: true,
+                onTap: () => Navigator.of(context).pushNamed(AudioLabScreen.route),
               ),
             ),
           ],

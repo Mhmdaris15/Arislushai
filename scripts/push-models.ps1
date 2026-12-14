@@ -13,23 +13,33 @@
 .PARAMETER CacheDir
   Where downloads are kept on the PC. Default: %LOCALAPPDATA%\Arislushai\models
 
+.PARAMETER Package
+  The app to install into. Default: app.arislushai (the Kotlin app). The Flutter app is app.arislushai.arislushai.
+
+.PARAMETER VadOnly
+  Install only the VAD model (about 2 MB), no speech model.
+
 .EXAMPLE
   .\scripts\push-models.ps1
   .\scripts\push-models.ps1 -Models giga-v3-transducer,zipformer-ru-int8
+  .\scripts\push-models.ps1 -Package app.arislushai.arislushai -VadOnly
 #>
 [CmdletBinding()]
 param(
     [ValidateSet('giga-v3-transducer', 'giga-v3-ctc', 'zipformer-ru-int8')]
     [string[]]$Models = @('giga-v3-transducer'),
-    [string]$CacheDir = (Join-Path $env:LOCALAPPDATA 'Arislushai\models')
+    [string]$CacheDir = (Join-Path $env:LOCALAPPDATA 'Arislushai\models'),
+    [string]$Package = 'app.arislushai',
+    [switch]$VadOnly
 )
+if ($VadOnly) { $Models = @() }
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 if (-not (Test-Path $adb)) { $adb = (Get-Command adb -ErrorAction Stop).Source }
-$pkg = 'app.arislushai'
+$pkg = $Package
 $dst = "/sdcard/Android/data/$pkg/files/models"
 $hf  = 'https://huggingface.co/csukuangfj'
 
@@ -84,4 +94,4 @@ foreach ($j in $jobs) {
 }
 # Files pushed by the adb shell user are not readable by the app unless opened up.
 & $adb shell "chmod -R a+rwX $dst"
-Write-Host "Done. Installed: vad, $($Models -join ', ')"
+Write-Host "Done. Installed into ${pkg}: $((@('vad') + $Models) -join ', ')"

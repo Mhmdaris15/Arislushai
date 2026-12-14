@@ -137,6 +137,7 @@ lib/
 
 ### Phase 4: Verification & Release Readiness
 
+* **Before release:** go through [BACKLOG.md](BACKLOG.md) (user requests, device testing, open findings).
 * **Tasks:**
 1. Run a 45-minute sustained lecture replay benchmark on physical hardware to verify thermal stability, memory ceiling (`< 600 MB`), and zero queue buildup.
 2. Verify crash recovery (force-kill mid-recording and confirm `audio.wav` + `results.jsonl` remain intact in `History`).
