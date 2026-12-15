@@ -13,4 +13,7 @@ class BackgroundSession {
   Future<void> start() => _channel.invokeMethod<void>('start');
 
   Future<void> stop() => _channel.invokeMethod<void>('stop');
+
+  /// Keeps the screen from timing out while this screen is open (first-run download).
+  static Future<void> keepScreenOn(bool on) => _channel.invokeMethod<void>('keepScreenOn', on);
 }

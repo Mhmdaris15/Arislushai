@@ -9,6 +9,7 @@ import 'core/theme/pill_chip.dart';
 import 'core/theme/theme_mode.dart';
 import 'features/gallery/design_gallery_screen.dart';
 import 'features/lab/audio_lab_screen.dart';
+import 'features/setup/setup_screen.dart';
 
 /// Override the first route, e.g. `--dart-define=INITIAL_ROUTE=/design-gallery`.
 const _initialRoute = String.fromEnvironment('INITIAL_ROUTE', defaultValue: '/');
@@ -57,7 +58,8 @@ class ArislushaiApp extends ConsumerWidget {
         ),
       ),
       routes: {
-        '/': (_) => const _PlaceholderHome(),
+        // First launch downloads the speech models before anything else opens.
+        '/': (_) => const SetupGate(child: _PlaceholderHome()),
         DesignGalleryScreen.route: (_) => const DesignGalleryScreen(),
         AudioLabScreen.route: (_) => const AudioLabScreen(),
       },

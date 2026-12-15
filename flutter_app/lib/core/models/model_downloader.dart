@@ -36,12 +36,18 @@ class ModelDownloadException implements Exception {
   String toString() => message;
 }
 
+/// What first-run setup needs from a downloader (a fake in tests).
+abstract interface class PackInstaller {
+  bool isInstalled(ModelPack p);
+  Future<void> ensure(ModelPack p, {void Function(DownloadProgress)? onProgress, bool Function()? cancelled});
+}
+
 /// Downloads [ModelPack]s into `<modelsRoot>/<pack.id>/`.
 ///
 /// Each file goes to `<name>.part` first and resumes from there with an HTTP Range request; a server that
 /// ignores Range restarts the file. A finished file must match its size and SHA-256 before it is renamed into
 /// place. A finished pack gets a `.complete` marker naming its revision, so later launches skip hashing 225 MB.
-class ModelDownloader {
+class ModelDownloader implements PackInstaller {
   ModelDownloader(
     this.modelsRoot, {
     HttpClient Function()? client,
@@ -58,6 +64,7 @@ class ModelDownloader {
   Directory _dir(ModelPack p) => Directory('${modelsRoot.path}/${p.id}');
   File _marker(ModelPack p) => File('${_dir(p).path}/.complete');
 
+  @override
   bool isInstalled(ModelPack p) {
     final marker = _marker(p);
     if (!marker.existsSync()) return false;
@@ -71,6 +78,7 @@ class ModelDownloader {
   }
 
   /// Makes sure every file of [p] is present and verified. Throws [ModelDownloadException].
+  @override
   Future<void> ensure(
     ModelPack p, {
     void Function(DownloadProgress)? onProgress,
