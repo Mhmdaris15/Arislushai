@@ -133,9 +133,16 @@ class RecordingSession {
         await _finishPipeline();
         final audio = samples / kSampleRate;
         final took = sw.elapsedMilliseconds / 1000;
+        final ms = [for (final c in captions.value) c.decodeMs]..sort();
+        final decode = ms.isEmpty
+            ? ''
+            : '; decode median ${(ms[ms.length ~/ 2] / 1000).toStringAsFixed(2)} s, worst '
+                  '${(ms.last / 1000).toStringAsFixed(2)} s over ${ms.length} chunks; queue max ${maxQueueDepth.value}';
         replayResult.value =
             '${audio.toStringAsFixed(1)} s of audio done in ${took.toStringAsFixed(1)} s '
-            '(${realTime ? 'real time, ' : ''}${(took / audio).toStringAsFixed(2)}× its length)';
+            '(${realTime ? 'real time, ' : ''}${(took / audio).toStringAsFixed(2)}× its length)$decode';
+        // Also in the log, for runs with the screen off.
+        debugPrint('Replay: ${replayResult.value}');
         replaying.value = false;
         if (!done.isCompleted) done.complete();
       },

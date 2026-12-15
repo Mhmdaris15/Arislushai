@@ -19,7 +19,13 @@ Last updated: 2026-12-15.
       mid-call): the WAV holds exact zeros for the whole call (16.8–52.5 s, call 17.0–52.2 s), then speech again.
       Nothing private is recorded and timestamps stay aligned with real time.
 - [ ] Repeat the call test with an ordinary phone call (not WhatsApp), and on the Oppo phone.
-- [ ] Commit the Phase 1 work on `feat/phase-1-audio`.
+- [x] Commit the Phase 1 work on `feat/phase-1-audio` (merged, PR #1).
+- [ ] **Recognition is about 8× slower with the screen off.** Release build, Galaxy A54, 90 s lecture replayed in
+      real time (2026-12-15): screen on, decode median 0.32 s per chunk, worst 1.02 s, done 0.3 s after the audio;
+      screen off, median 2.72 s, worst 5.69 s, done 5.7 s after the audio. It keeps up, so nothing is lost, but a
+      longer, denser lecture might not. Both apps hold a partial wake lock; it does not keep the fast CPU cores.
+      Try next: `Process.setThreadPriority` on the recognition thread, `PerformanceHintManager`, fewer threads (4
+      may land on the slow cores), and compare with the Kotlin app's numbers screen-off.
 
 ## Before the next release
 
@@ -33,8 +39,11 @@ Last updated: 2026-12-15.
       the background), plus the phone model and Android version. Oppo's ColorOS is known for stopping background
       apps aggressively, so check the locked-screen recording there. Realme UI is built on ColorOS too, so a
       difference between the two phones points to the phone's settings or version rather than the brand.
-- [ ] **Keep the download small.** The speech libraries add 15–25 MB per processor type. Publish an App Bundle
-      on Google Play, or build separate APKs with `flutter build apk --split-per-abi` for direct sharing.
+- [x] **Keep the download small.** 2.0 releases ship per-processor APKs (`--split-per-abi`, arm64 65 MB) plus a
+      universal one (170 MB). An App Bundle is for later, if the app goes to Google Play.
+- [ ] **R8 shrinking is off** in the Flutter release build: it removed constructors ML Kit creates by reflection,
+      and translation failed in release only. Turning it back on needs keep rules for `com.google.mlkit` and
+      a release-build test of translation. Saves only a few MB.
 - [ ] Dark mode: check the text contrast on the dark hero card.
 
 ## Research
