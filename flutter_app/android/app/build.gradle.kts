@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing is read from a file OUTSIDE the repository, as in the Kotlin app, so the keystore and passwords
+// are never committed. Default: ~/.arislushai/keystore.properties (storeFile, storePassword, keyAlias, keyPassword);
+// override with the ARISLUSHAI_SIGNING environment variable. Without it, release builds use the debug key.
+val signingProps = Properties().apply {
+    val path = System.getenv("ARISLUSHAI_SIGNING") ?: "${System.getProperty("user.home")}/.arislushai/keystore.properties"
+    val f = file(path)
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -29,11 +40,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (signingProps.isNotEmpty()) {
+            create("release") {
+                storeFile = file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // The Kotlin app's key when available, so both are signed by the same certificate.
+            signingConfig = signingConfigs.getByName(if (signingProps.isNotEmpty()) "release" else "debug")
+            // No R8 shrinking, like the Kotlin app. ML Kit builds its components by reflection, and R8 removed their
+            // constructors: translation failed to start in release builds only. The Java code is small next to the
+            // native libraries, so this costs little.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

@@ -82,25 +82,26 @@ class _PlaceholderHome extends StatelessWidget {
           Text('Арислушай', style: t.heroLight),
           Text('coming together', style: t.heroBold),
           const SizedBox(height: AppSpace.s24),
-          Text('Phase 1: recording and chunking.', style: t.bodyMuted),
-          // Hidden in release builds; the route itself stays reachable via INITIAL_ROUTE.
+          Text('Preview: live Russian captions with translation, in the audio lab.', style: t.bodyMuted),
+          const SizedBox(height: AppSpace.s16),
+          // In release builds too: until the Live tab exists (Phase 3), the lab is how the preview is used.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PillChip(
+              label: 'Open audio lab',
+              selected: true,
+              onTap: () => Navigator.of(context).pushNamed(AudioLabScreen.route),
+            ),
+          ),
+          // Debug only; the route stays reachable via INITIAL_ROUTE.
           if (kDebugMode) ...[
-            const SizedBox(height: AppSpace.s16),
+            const SizedBox(height: AppSpace.s8),
             Align(
               alignment: Alignment.centerLeft,
               child: PillChip(
                 label: 'Open design gallery',
                 selected: true,
                 onTap: () => Navigator.of(context).pushNamed(DesignGalleryScreen.route),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: PillChip(
-                label: 'Open audio lab',
-                selected: true,
-                onTap: () => Navigator.of(context).pushNamed(AudioLabScreen.route),
               ),
             ),
           ],
