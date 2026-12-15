@@ -22,3 +22,6 @@ app/libs/*.aar
 *.onnx
 *.wav
 _models/
+
+# Plan execution scratch (ledgers, briefs)
+.superpowers/
