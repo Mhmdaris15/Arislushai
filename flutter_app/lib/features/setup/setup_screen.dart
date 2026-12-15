@@ -236,6 +236,7 @@ class _Bar extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.pill),
       child: SizedBox(
+        key: const Key('setup-progress-track'),
         height: 8,
         child: DecoratedBox(
           decoration: BoxDecoration(color: track),
@@ -243,7 +244,8 @@ class _Bar extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: FractionallySizedBox(
               widthFactor: fraction.clamp(0.0, 1.0),
-              child: DecoratedBox(decoration: BoxDecoration(color: color)),
+              heightFactor: 1, // without it the empty fill collapses to 0 px tall
+              child: DecoratedBox(key: const Key('setup-progress-fill'), decoration: BoxDecoration(color: color)),
             ),
           ),
         ),

@@ -79,6 +79,20 @@ class SetupController extends ChangeNotifier {
         'failing, turn on a VPN and tap Retry. Downloaded parts are kept.\n\n(${e.message})';
   }
 
+  bool _disposed = false;
+
+  /// A download still running when the screen goes away finishes quietly.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   void _set(SetupPhase p, {Object? error = _keep}) {
     phase = p;
     if (error != _keep) this.error = error as String?;
