@@ -72,7 +72,12 @@ Full hashes live in the code's model catalog. If the download fails, the app say
 ### Translation *(Claude's call)*
 
 - `google_mlkit_translation` on the main isolate (the work happens natively, off the UI thread). Finished captions
-  are translated; language packs are downloaded during setup.
+  are translated.
+- **Each translation language can be switched on or off (owner's request, 2026-12-15).** The Kotlin app always
+  translated into both. Options: English, Indonesian, both, or none (Russian only). The choice is saved on the phone
+  and applies to the next caption. A switched-off language is not translated and its ML Kit pack (about 30 MB) is not
+  downloaded; switching it on downloads the pack then. Default for a new install: English on, Indonesian off
+  *(Claude's call: the owner's example; setup downloads only what is on)*.
 
 ### Release *(Claude's call)*
 
