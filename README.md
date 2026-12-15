@@ -95,7 +95,7 @@ app), so you can try it without losing anything.
 
 1. From the release marked *2.0.0-preview*, download **`arislushai-2.0.0-preview.1-arm64.apk`** (65 MB; fits almost
    every phone from the last eight years). If it says the app is not compatible, use
-   `arislushai-2.0.0-preview.1-armeabi-v7a.apk` (older 32-bit phones) or the universal APK (170 MB, works everywhere).
+   `arislushai-2.0.0-preview.1-armeabi-v7a.apk` (older 32-bit phones) or the universal APK (175 MB, works everywhere).
 2. Allow installing from your browser or file manager, install it, and open it.
 3. It downloads its speech models by itself (**232 MB, once**: about a minute on good Wi-Fi). On mobile data it asks
    first. If you stop it or lose the connection, it continues where it stopped next time.

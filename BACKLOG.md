@@ -40,7 +40,7 @@ Last updated: 2026-12-15.
       apps aggressively, so check the locked-screen recording there. Realme UI is built on ColorOS too, so a
       difference between the two phones points to the phone's settings or version rather than the brand.
 - [x] **Keep the download small.** 2.0 releases ship per-processor APKs (`--split-per-abi`, arm64 65 MB) plus a
-      universal one (170 MB). An App Bundle is for later, if the app goes to Google Play.
+      universal one (175 MB). An App Bundle is for later, if the app goes to Google Play.
 - [ ] **R8 shrinking is off** in the Flutter release build: it removed constructors ML Kit creates by reflection,
       and translation failed in release only. Turning it back on needs keep rules for `com.google.mlkit` and
       a release-build test of translation. Saves only a few MB.
