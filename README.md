@@ -88,7 +88,29 @@ The model comparison behind the default choice is in [MODELS.md](MODELS.md).
 1. Download `arislushai-1.0.1.apk` from the [latest release](https://github.com/Mhmdaris15/Arislushai/releases/latest) and allow installing from your browser or file manager.
 2. Open the app once, then install the speech models from a PC (below). The app cannot recognise speech without them.
 
-### Install the models (about 220 MB, once)
+### Preview: the new app (2.0, rewritten in Flutter)
+
+A preview of the rewrite installs from the APK alone: **no PC needed**. It installs next to 1.0.1 (it is a separate
+app), so you can try it without losing anything.
+
+1. From the release marked *2.0.0-preview*, download **`arislushai-2.0.0-preview.1-arm64.apk`** (65 MB; fits almost
+   every phone from the last eight years). If it says the app is not compatible, use
+   `arislushai-2.0.0-preview.1-armeabi-v7a.apk` (older 32-bit phones) or the universal APK (175 MB, works everywhere).
+2. Allow installing from your browser or file manager, install it, and open it.
+3. It downloads its speech models by itself (**232 MB, once**: about a minute on good Wi-Fi). On mobile data it asks
+   first. If you stop it or lose the connection, it continues where it stopped next time.
+4. It also downloads the English translation pack (about 30 MB). After that it works in airplane mode.
+5. Tap **Open audio lab**, choose the translation languages (English, Indonesian, both or neither), and
+   **Start recording**.
+
+> **In Russia:** the models come from Hugging Face, which is often blocked or slow there. If the download keeps
+> failing, turn on a VPN, tap **Retry**, and turn the VPN off once setup has finished. The app does not need the
+> internet after that.
+
+What the preview does not have yet: the Live and History screens, summaries, and copying text (all planned).
+Recordings are kept in the app's own folder.
+
+### Install the models for 1.0.1 (about 220 MB, once)
 
 On a Windows PC with the phone connected over USB (USB debugging on):
 
@@ -155,7 +177,9 @@ The original product brief and milestone plan are kept in [`docs/PRODUCT_BRIEF.m
 ## Known limitations
 
 - Android (arm64) only. iOS is under evaluation with Flutter; building for iPhone also needs a Mac.
-- Speech models are installed from a PC; there is no in-app download yet.
+- 1.0.1: speech models are installed from a PC. The 2.0 preview downloads them itself.
+- 2.0 preview: with the screen off, recognition is about 8× slower (a median of 2.7 s per 5 s chunk on a Galaxy A54,
+  against 0.3 s with the screen on). It still keeps up: captions arrive a few seconds late and nothing is lost.
 - Recognition makes mistakes on rare words, and ML Kit translates slang literally (for example «блин» became "pancake").
 - Cutting a long sentence every 6 seconds can split it, which hurts translation of the pieces.
 - **AI summaries:** the owner confirmed on a real phone that `gemini-3.1-flash-lite` summarises a live transcript (the default since 1.0.1). Summary quality has not been rated, and OpenRouter has not been tried. Larger Gemini models returned `503 high demand` during testing. Requests are retried up to 3 times on 429 and 5xx errors. Model names go stale: `gemini-2.5-flash` already answers 404 for new keys. Use **Browse available models** and **Test connection** if a default stops working.

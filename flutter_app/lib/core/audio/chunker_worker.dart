@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'audio_format.dart';
 import 'vad_chunker.dart';
 
 /// Creates the VAD inside the worker isolate. It must be a closure that can be sent to another
@@ -22,6 +23,7 @@ class ChunkerWorker {
   final _ready = Completer<void>();
   final _chunks = StreamController<AudioChunk>.broadcast();
   final _slowest = StreamController<double>.broadcast();
+  final _tentative = StreamController<Float32List>.broadcast();
   Completer<List<AudioChunk>>? _finished;
   bool _closed = false;
 
@@ -42,6 +44,10 @@ class ChunkerWorker {
 
   /// Chunks as they are completed, oldest first.
   Stream<AudioChunk> get chunks => _chunks.stream;
+
+  /// The speech in progress (at most the last 12 s), about once per second of audio while someone speaks,
+  /// for tentative captions.
+  Stream<Float32List> get tentativeAudio => _tentative.stream;
 
   /// Each time the slowest VAD step so far gets slower, in ms.
   Stream<double> get slowestFeedMs => _slowest.stream;
@@ -81,6 +87,8 @@ class ChunkerWorker {
         chunks.forEach(_chunks.add);
       case _Slowest(:final ms):
         _slowest.add(ms);
+      case _InProgress(:final audio):
+        _tentative.add(audio);
       case _Finished(:final chunks):
         _finished?.complete(chunks);
         _shutdown();
@@ -110,6 +118,7 @@ class ChunkerWorker {
     _isolate.kill(priority: Isolate.immediate);
     _chunks.close();
     _slowest.close();
+    _tentative.close();
   }
 }
 
@@ -137,6 +146,11 @@ final class _Slowest {
   final double ms;
 }
 
+final class _InProgress {
+  const _InProgress(this.audio);
+  final Float32List audio;
+}
+
 final class _Finished {
   const _Finished(this.chunks);
   final List<AudioChunk> chunks;
@@ -162,6 +176,7 @@ void _workerMain((SendPort, VadFactory, double) args) {
   }
   final chunker = VadChunker(vad, maxChunkSeconds: maxChunkSeconds);
   var slowest = 0.0;
+  var nextOffer = kSampleRate; // samples fed when the next in-progress offer is due
   out.send(const _Ready());
 
   inbox.listen((message) {
@@ -171,6 +186,11 @@ void _workerMain((SendPort, VadFactory, double) args) {
         final chunks = chunker.feed(samples);
         final ms = sw.elapsedMicroseconds / 1000;
         if (chunks.isNotEmpty) out.send(_Chunks(chunks));
+        if (chunker.fedSamples >= nextOffer) {
+          nextOffer = chunker.fedSamples + kSampleRate;
+          final now = chunker.inProgressAudio();
+          if (now != null) out.send(_InProgress(now));
+        }
         if (ms > slowest) {
           slowest = ms;
           out.send(_Slowest(ms));

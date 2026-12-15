@@ -1,7 +1,8 @@
 # Models and third-party components
 
-Everything here runs **on the phone**. Models are not committed to the repository (`.gitignore` excludes `*.onnx`);
-install them with [`scripts/push-models.ps1`](scripts/push-models.ps1). Licenses were checked on 2026-11-02/03: re-read them
+Everything here runs **on the phone**. Models are not committed to the repository (`.gitignore` excludes `*.onnx`),
+and they are not copied into the APK or the GitHub releases. The 2.0 (Flutter) app downloads them itself on first
+launch (see below); for 1.0.1, install them with [`scripts/push-models.ps1`](scripts/push-models.ps1). Licenses were checked on 2026-11-02/03: re-read them
 before shipping anything beyond personal use.
 
 ## Runtime
@@ -38,6 +39,22 @@ removing punctuation. **It measures agreement, not accuracy**: there is no human
 | T-one streaming (Apache-2.0) | 16–18% | Telephony model that resamples to 8 kHz. Not used. |
 
 Boosting the quiet recording's volume before recognition did not help.
+
+## How the 2.0 (Flutter) app downloads models
+
+On first launch the app downloads what it needs into `/sdcard/Android/data/app.arislushai.arislushai/files/models/`.
+The list lives in [`flutter_app/lib/core/models/model_catalog.dart`](flutter_app/lib/core/models/model_catalog.dart):
+
+| Pack | Source | Size |
+|---|---|---|
+| `vad` (Silero VAD v5) | sherpa-onnx `asr-models` GitHub release | 2.3 MB |
+| `giga-v3-transducer` | Hugging Face, pinned to revision `0424d62637b37d8b7b1eb0f75a04d78dec55fdcc` | 230 MB |
+| ML Kit English / Indonesian | Google, through the ML Kit library | ~30 MB each, only for languages switched on |
+
+Every file has a pinned size and SHA-256; a file that does not match is deleted and downloaded again. Downloads go
+to `<name>.part` and resume with an HTTP `Range` request after an interruption. A pack counts as installed only when
+its `.complete` marker exists, which is written after every file has been verified. Changing a model therefore
+means changing its revision, sizes and hashes in the catalog.
 
 ## Not usable on this phone
 
