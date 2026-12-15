@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/audio/audio_recorder_service.dart';
 import '../../core/audio/recording_session.dart';
 import '../../core/audio/vad_chunker.dart';
+import '../../core/settings/translation_targets.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/aura_scaffold.dart';
@@ -18,17 +20,17 @@ import '../live/widgets/caption_bubble.dart';
 
 /// Hidden `/audio-lab` route: record or replay a saved recording, watch chunks and captions, and measure
 /// recognition speed. Not the Live tab (that is Phase 3).
-class AudioLabScreen extends StatefulWidget {
+class AudioLabScreen extends ConsumerStatefulWidget {
   const AudioLabScreen({super.key});
 
   static const route = '/audio-lab';
 
   @override
-  State<AudioLabScreen> createState() => _AudioLabScreenState();
+  ConsumerState<AudioLabScreen> createState() => _AudioLabScreenState();
 }
 
-class _AudioLabScreenState extends State<AudioLabScreen> {
-  final _session = RecordingSession();
+class _AudioLabScreenState extends ConsumerState<AudioLabScreen> {
+  late final _session = RecordingSession(translation: ref.read(translationServiceProvider));
   final _levels = List<double>.filled(14, 0, growable: true);
   Timer? _ticker;
   String? _message;
@@ -52,6 +54,17 @@ class _AudioLabScreenState extends State<AudioLabScreen> {
     ]..sort((a, b) => b.path.compareTo(a.path));
     if (!mounted) return;
     setState(() => _recordings = [for (final f in wavs.take(5)) (f, (f.lengthSync() - 44) / 32000)]);
+  }
+
+  /// Switching a language on fetches its pack now, while there may still be internet.
+  Future<void> _toggleLanguage(String code, bool on) async {
+    await ref.read(translationTargetsProvider.notifier).set(code, on: on);
+    if (!on) return;
+    try {
+      await ref.read(translationServiceProvider).ensurePacks();
+    } catch (e) {
+      if (mounted) setState(() => _message = 'Could not download the ${kTranslationLanguages[code]} pack: $e');
+    }
   }
 
   Future<void> _replay(File wav, {required bool realTime}) async {
@@ -98,6 +111,7 @@ class _AudioLabScreenState extends State<AudioLabScreen> {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.colors;
+    final targets = ref.watch(translationTargetsProvider);
 
     return AuraScaffold(
       body: ListenableBuilder(
@@ -114,6 +128,7 @@ class _AudioLabScreenState extends State<AudioLabScreen> {
           _session.maxQueueDepth,
           _session.replaying,
           _session.replayResult,
+          _session.tentativeTranslations,
         ]),
         builder: (context, _) {
           final status = _rec.status.value;
@@ -133,6 +148,21 @@ class _AudioLabScreenState extends State<AudioLabScreen> {
                 style: t.bodyMuted,
               ),
               if (_session.asrStatus.value.isNotEmpty) Text(_session.asrStatus.value, style: t.bodyMuted),
+              const SizedBox(height: AppSpace.s16),
+              Wrap(
+                spacing: AppSpace.s8,
+                runSpacing: AppSpace.s8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('Translate into', style: t.bodyMuted),
+                  for (final MapEntry(key: code, value: name) in kTranslationLanguages.entries)
+                    PillChip(
+                      label: name,
+                      selected: targets.contains(code),
+                      onTap: () => _toggleLanguage(code, !targets.contains(code)),
+                    ),
+                ],
+              ),
               const SizedBox(height: AppSpace.s24),
               BentoCard(
                 surface: BentoSurface.obsidian,
@@ -304,13 +334,18 @@ class _AudioLabScreenState extends State<AudioLabScreen> {
               ],
               const SizedBox(height: AppSpace.s24),
               if (tentative.isNotEmpty) ...[
-                CaptionBubble(russian: tentative, tentative: true),
+                CaptionBubble(
+                  russian: tentative,
+                  tentative: true,
+                  translations: _lines(_session.tentativeTranslations.value, targets),
+                ),
                 const SizedBox(height: AppSpace.s8),
               ],
               // Newest first, so the latest caption is in view without scrolling.
               for (final cap in captions.reversed.take(50)) ...[
                 CaptionBubble(
                   russian: cap.text.isEmpty ? '…' : cap.text,
+                  translations: _lines(cap.translations, targets),
                   timestamp: _clock(Duration(milliseconds: cap.startSample ~/ 16)),
                 ),
                 const SizedBox(height: AppSpace.s8),
@@ -328,6 +363,12 @@ class _AudioLabScreenState extends State<AudioLabScreen> {
     );
   }
 }
+
+/// Translation lines in a fixed order (EN, then ID), only for languages still switched on.
+List<Translation> _lines(Map<String, String> t, Set<String> targets) => [
+  for (final code in kTranslationLanguages.keys)
+    if (targets.contains(code) && t[code] != null) (lang: code.toUpperCase(), text: t[code]!),
+];
 
 String _statusLabel(RecorderStatus s) => switch (s) {
   RecorderStatus.idle => 'Ready',

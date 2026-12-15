@@ -8,6 +8,7 @@ import '../asr/asr_worker.dart';
 import '../asr/gigaam_engine.dart';
 import '../models/model_catalog.dart';
 import '../models/model_downloader.dart';
+import '../translation/translation_service.dart';
 import 'audio_format.dart';
 import 'audio_recorder_service.dart';
 import 'background_session.dart';
@@ -27,11 +28,14 @@ class MicrophoneDeniedException implements Exception {
 /// If a model is missing, recording still works and the audio is still saved; only chunking or
 /// recognition is off ([vadStatus], [asrStatus] say why).
 class RecordingSession {
-  RecordingSession({AudioRecorderService? recorder, this._background = const BackgroundSession()})
+  RecordingSession({AudioRecorderService? recorder, this._background = const BackgroundSession(), this.translation})
     : recorder = recorder ?? AudioRecorderService();
 
   final AudioRecorderService recorder;
   final BackgroundSession _background;
+
+  /// Translates each final caption into the languages switched on; null for Russian only.
+  final TranslationService? translation;
 
   /// Chunks emitted so far, oldest first.
   final chunks = ValueNotifier<List<AudioChunk>>(const []);
@@ -48,6 +52,9 @@ class RecordingSession {
 
   /// Text of the speech in progress; empty between sentences.
   final tentative = ValueNotifier<String>('');
+
+  /// Translations of [tentative], when one has finished in time.
+  final tentativeTranslations = ValueNotifier<Map<String, String>>(const {});
 
   /// 'GigaAM v3', or why recognition is off.
   final asrStatus = ValueNotifier<String>('');
@@ -70,6 +77,8 @@ class RecordingSession {
   Future<void>? _asrLoading;
   final _waitingForAsr = <AudioChunk>[];
   StreamSubscription<Float32List>? _replay;
+  final _translating = <Future<void>>{};
+  bool _translatingTentative = false;
   Completer<void>? _replayDone;
   final _subs = <StreamSubscription<Object?>>[];
 
@@ -140,6 +149,7 @@ class RecordingSession {
     slowestFeedMs.value = 0;
     captions.value = const [];
     tentative.value = '';
+    tentativeTranslations.value = const {};
     lastDecodeMs.value = 0;
     maxQueueDepth.value = 0;
     // GigaAM takes seconds to load: recording starts meanwhile and its first chunks wait.
@@ -177,7 +187,7 @@ class RecordingSession {
       _asr = asr;
       _subs
         ..add(asr.captions.listen(_addCaption, onError: (Object e) => debugPrint('RecordingSession: $e')))
-        ..add(asr.tentative.listen((t) => tentative.value = t))
+        ..add(asr.tentative.listen(_setTentative))
         ..add(asr.queueDepth.listen((n) {
           if (n > maxQueueDepth.value) maxQueueDepth.value = n;
         }));
@@ -200,11 +210,32 @@ class RecordingSession {
     }
     // The speech in progress just became this chunk; its final caption follows.
     tentative.value = '';
+    tentativeTranslations.value = const {};
   }
 
   void _addCaption(Caption c) {
     captions.value = [...captions.value, c];
     lastDecodeMs.value = c.decodeMs;
+    final tr = translation;
+    if (tr == null || c.text.isEmpty) return;
+    late final Future<void> job;
+    job = tr.translateAll(c.text).then((t) {
+      if (t.isNotEmpty) {
+        captions.value = [for (final x in captions.value) x.index == c.index ? x.withTranslations(t) : x];
+      }
+    }).whenComplete(() => _translating.remove(job));
+    _translating.add(job);
+  }
+
+  /// Like the Kotlin app: translate the preview too, but never queue more than one, so finals stay first.
+  void _setTentative(String text) {
+    tentative.value = text;
+    final tr = translation;
+    if (tr == null || text.isEmpty || _translatingTentative || _translating.isNotEmpty) return;
+    _translatingTentative = true;
+    tr.translateAll(text).then((t) {
+      if (tentative.value == text) tentativeTranslations.value = t;
+    }).whenComplete(() => _translatingTentative = false);
   }
 
   void _onWorkerError(Object e) {
@@ -236,6 +267,9 @@ class RecordingSession {
     await _asrLoading;
     await _asr?.finish();
     tentative.value = '';
+    tentativeTranslations.value = const {};
+    // The last captions' translations, so the saved session is complete.
+    await Future.wait(List.of(_translating));
   }
 
   Future<void> _teardown() async {
@@ -262,6 +296,7 @@ class RecordingSession {
     slowestFeedMs.dispose();
     captions.dispose();
     tentative.dispose();
+    tentativeTranslations.dispose();
     asrStatus.dispose();
     lastDecodeMs.dispose();
     maxQueueDepth.dispose();

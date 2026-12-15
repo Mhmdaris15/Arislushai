@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/theme_mode.dart' show sharedPreferencesProvider;
+import '../translation/translation_service.dart';
 
 /// Languages captions can be translated into, Russian → target. ML Kit pivots Indonesian through English itself.
 const kTranslationLanguages = {'en': 'English', 'id': 'Indonesian'};
@@ -10,6 +11,11 @@ const kTranslationLanguages = {'en': 'English', 'id': 'Indonesian'};
 /// ~30 MB language pack. A new install starts with English only.
 final translationTargetsProvider = NotifierProvider<TranslationTargetsNotifier, Set<String>>(
   TranslationTargetsNotifier.new,
+);
+
+/// One translator for the app; it reads the switches for every caption.
+final translationServiceProvider = Provider<TranslationService>(
+  (ref) => TranslationService(MlKitTranslator(), () => ref.read(translationTargetsProvider)),
 );
 
 class TranslationTargetsNotifier extends Notifier<Set<String>> {

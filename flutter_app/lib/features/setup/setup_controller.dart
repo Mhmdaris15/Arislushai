@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../core/models/model_catalog.dart';
@@ -9,7 +11,7 @@ enum SetupPhase { checking, needsConsent, downloading, failed, done }
 ///
 /// Starts by itself on Wi-Fi; on mobile data it waits for [allowMobileData] (about 230 MB).
 class SetupController extends ChangeNotifier {
-  SetupController(this._installer, {required this.isOnMobileData, List<ModelPack>? packs})
+  SetupController(this._installer, {required this.isOnMobileData, List<ModelPack>? packs, this.languagePacks})
     : packs = packs ?? requiredPacks();
 
   final PackInstaller _installer;
@@ -17,6 +19,10 @@ class SetupController extends ChangeNotifier {
 
   /// True when the phone's only connection is mobile data.
   final Future<bool> Function() isOnMobileData;
+
+  /// Downloads the translation packs for the languages that are on. On the first run it is part of setup;
+  /// on later launches it runs in the background and a failure does not block the app (it may be offline).
+  final Future<void> Function()? languagePacks;
 
   SetupPhase phase = SetupPhase.checking;
   String? error;
@@ -42,7 +48,11 @@ class SetupController extends ChangeNotifier {
     // Work out what is missing before notifying, or the bar briefly reads 100% (nothing missing yet).
     _missing = [for (final p in packs) if (!_installer.isInstalled(p)) p];
     _set(SetupPhase.checking, error: null);
-    if (_missing.isEmpty) return _set(SetupPhase.done);
+    if (_missing.isEmpty) {
+      final quiet = languagePacks;
+      if (quiet != null) unawaited(quiet().catchError((Object e) => debugPrint('Language packs: $e')));
+      return _set(SetupPhase.done);
+    }
     if (await isOnMobileData()) return _set(SetupPhase.needsConsent);
     await _download();
   }
@@ -65,9 +75,18 @@ class SetupController extends ChangeNotifier {
         _received[p.id] = p.bytes;
       }
       current = null;
+      await languagePacks?.call();
       _set(SetupPhase.done);
     } on ModelDownloadException catch (e) {
       _set(SetupPhase.failed, error: _explain(e));
+    } catch (e) {
+      // Only the language packs can throw anything else.
+      _set(
+        SetupPhase.failed,
+        error:
+            'A translation language pack could not be downloaded. Check the internet connection and tap Retry. '
+            'If you are in Russia and this keeps failing, turn on a VPN and tap Retry.\n\n($e)',
+      );
     }
   }
 

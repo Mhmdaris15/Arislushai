@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/audio/background_session.dart';
 import '../../core/audio/recording_session.dart';
 import '../../core/models/model_downloader.dart';
+import '../../core/settings/translation_targets.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/aura_scaffold.dart';
 import '../../core/theme/bento_card.dart';
@@ -14,16 +16,16 @@ import '../../core/theme/pill_button.dart';
 import 'setup_controller.dart';
 
 /// Shows [child] once the required models are on the phone; until then, the first-run setup screen.
-class SetupGate extends StatefulWidget {
+class SetupGate extends ConsumerStatefulWidget {
   const SetupGate({super.key, required this.child});
 
   final Widget child;
 
   @override
-  State<SetupGate> createState() => _SetupGateState();
+  ConsumerState<SetupGate> createState() => _SetupGateState();
 }
 
-class _SetupGateState extends State<SetupGate> {
+class _SetupGateState extends ConsumerState<SetupGate> {
   SetupController? _controller;
 
   @override
@@ -37,6 +39,7 @@ class _SetupGateState extends State<SetupGate> {
     final controller = SetupController(
       ModelDownloader(Directory('${files.path}/models')),
       isOnMobileData: _isOnMobileData,
+      languagePacks: () => ref.read(translationServiceProvider).ensurePacks(),
     )..addListener(_onChange);
     setState(() => _controller = controller);
     await controller.run();
@@ -109,7 +112,11 @@ class SetupScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(_phaseLabel(phase), style: t.label.copyWith(color: c.onObsidianMuted)),
+                      Text(
+                        // After the speech models come the translation packs, which report no progress.
+                        phase == SetupPhase.downloading && s.fraction >= 1 ? 'Translation packs' : _phaseLabel(phase),
+                        style: t.label.copyWith(color: c.onObsidianMuted),
+                      ),
                       const Spacer(),
                       if (phase == SetupPhase.downloading && s.bytesPerSecond > 0)
                         Text(

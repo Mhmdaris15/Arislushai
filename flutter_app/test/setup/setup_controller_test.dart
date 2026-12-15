@@ -99,4 +99,64 @@ void main() {
     expect(c.phase, SetupPhase.done);
     expect(c.error, isNull);
   });
+
+  test('language packs download after the models', () async {
+    final i = FakeInstaller({});
+    final order = <String>[];
+    final c = SetupController(
+      i,
+      packs: packs,
+      isOnMobileData: () async => false,
+      languagePacks: () async => order.add('lang after ${i.ensured.length} packs'),
+    );
+    await c.run();
+
+    expect(c.phase, SetupPhase.done);
+    expect(order, ['lang after 2 packs']);
+  });
+
+  test('language packs run even when the models are already installed', () async {
+    var ran = 0;
+    final c = SetupController(
+      FakeInstaller({'vad', 'asr'}),
+      packs: packs,
+      isOnMobileData: () async => false,
+      languagePacks: () async => ran++,
+    );
+    await c.run();
+
+    expect(c.phase, SetupPhase.done);
+    expect(ran, 1);
+  });
+
+  test('on first run a failed language pack shows retry with the VPN tip', () async {
+    var fail = true;
+    final c = SetupController(
+      FakeInstaller({}),
+      packs: packs,
+      isOnMobileData: () async => false,
+      languagePacks: () async {
+        if (fail) throw StateError('Could not download the id language pack');
+      },
+    );
+    await c.run();
+    expect(c.phase, SetupPhase.failed);
+    expect(c.error, contains('VPN'));
+
+    fail = false;
+    await c.run();
+    expect(c.phase, SetupPhase.done);
+  });
+
+  test('on later launches a failed language pack does not block the app', () async {
+    final c = SetupController(
+      FakeInstaller({'vad', 'asr'}),
+      packs: packs,
+      isOnMobileData: () async => false,
+      languagePacks: () async => throw StateError('offline'),
+    );
+    await c.run();
+
+    expect(c.phase, SetupPhase.done);
+  });
 }
