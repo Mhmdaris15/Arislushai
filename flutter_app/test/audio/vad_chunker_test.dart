@@ -131,4 +131,35 @@ void main() {
     expect(last, hasLength(1));
     expect(last.single.startSample, secondsToSamples(0.7));
   });
+
+  group('inProgressAudio', () {
+    test('returns the speech so far, at most 12 s, ending now', () {
+      final vad = FakeVad()..speaking = true;
+      final c = VadChunker(vad, maxChunkSeconds: 30); // no forced cuts in this test
+      final a = audio(20);
+      feedAll(c, a);
+      final now = c.inProgressAudio()!;
+
+      expect(now.length, secondsToSamples(12));
+      expect(now.last, a.last);
+      expect(c.inProgressAudio(maxSeconds: 2)!.length, secondsToSamples(2));
+    });
+
+    test('is null when nobody is speaking', () {
+      final vad = FakeVad();
+      final c = VadChunker(vad);
+      feedAll(c, audio(3));
+
+      expect(c.inProgressAudio(), isNull);
+    });
+
+    test('starts where the last chunk ended', () {
+      final vad = FakeVad()..speaking = true;
+      final c = VadChunker(vad);
+      final chunks = feedAll(c, audio(8));
+      final last = chunks.last;
+
+      expect(c.inProgressAudio()!.length, c.fedSamples - (last.startSample + last.samples.length));
+    });
+  });
 }

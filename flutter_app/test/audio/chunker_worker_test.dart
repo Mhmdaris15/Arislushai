@@ -121,6 +121,21 @@ void main() {
     expect(timings, orderedEquals([...timings]..sort()));
   });
 
+  test('sends the speech in progress about once per second of audio', () async {
+    final worker = await ChunkerWorker.spawn(energyVad);
+    final tentative = <Float32List>[];
+    final sub = worker.tentativeAudio.listen(tentative.add);
+    for (final b in buffers(lecture())) {
+      worker.feed(b);
+    }
+    await worker.finish();
+    await sub.cancel();
+
+    // 30 s of mostly speech: one offer per second while someone is speaking, never more.
+    expect(tentative.length, inInclusiveRange(15, 30));
+    expect(tentative.every((a) => a.isNotEmpty && a.length <= 12 * kSampleRate), isTrue);
+  });
+
   test('spawn fails when the VAD cannot be created', () async {
     await expectLater(ChunkerWorker.spawn(brokenVad), throwsA(isA<StateError>()));
   });

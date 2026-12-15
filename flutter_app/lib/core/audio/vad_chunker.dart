@@ -91,6 +91,15 @@ class VadChunker {
     return out;
   }
 
+  /// The speech in progress since the last chunk, at most the last [maxSeconds], for a tentative caption.
+  /// Null when nobody is speaking.
+  Float32List? inProgressAudio({double maxSeconds = 12}) {
+    if (!_vad.isSpeechDetected || _speechStart < 0) return null;
+    final from = math.max(math.max(_speechStart - _padBefore, _lastEnd), _fed - secondsToSamples(maxSeconds));
+    final out = _slice(from, _fed);
+    return out.isEmpty ? null : out;
+  }
+
   /// End of the recording: returns the speech that was still in progress.
   List<AudioChunk> finish() {
     _vad.flush();

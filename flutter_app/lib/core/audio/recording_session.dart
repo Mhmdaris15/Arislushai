@@ -4,11 +4,17 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../asr/asr_worker.dart';
+import '../asr/gigaam_engine.dart';
+import '../models/model_catalog.dart';
+import '../models/model_downloader.dart';
+import 'audio_format.dart';
 import 'audio_recorder_service.dart';
 import 'background_session.dart';
 import 'chunker_worker.dart';
 import 'silero_vad_engine.dart';
 import 'vad_chunker.dart';
+import 'wav_replay.dart';
 
 class MicrophoneDeniedException implements Exception {
   @override
@@ -16,10 +22,10 @@ class MicrophoneDeniedException implements Exception {
 }
 
 /// One recording: microphone → `sessions/<time>/audio.wav` → VAD chunker (in a background
-/// isolate) → [chunks].
+/// isolate) → [chunks] → GigaAM (in another isolate) → [captions].
 ///
-/// If the VAD model is missing, recording still works and the audio is still saved;
-/// only chunking is off ([vadStatus] says why).
+/// If a model is missing, recording still works and the audio is still saved; only chunking or
+/// recognition is off ([vadStatus], [asrStatus] say why).
 class RecordingSession {
   RecordingSession({AudioRecorderService? recorder, this._background = const BackgroundSession()})
     : recorder = recorder ?? AudioRecorderService();
@@ -37,8 +43,34 @@ class RecordingSession {
   /// blocks the UI, but it must stay under the buffer length (100 ms) or a queue builds up.
   final slowestFeedMs = ValueNotifier<double>(0);
 
+  /// Final captions so far, in chunk order.
+  final captions = ValueNotifier<List<Caption>>(const []);
+
+  /// Text of the speech in progress; empty between sentences.
+  final tentative = ValueNotifier<String>('');
+
+  /// 'GigaAM v3', or why recognition is off.
+  final asrStatus = ValueNotifier<String>('');
+
+  /// Decode time of the latest final caption, in ms.
+  final lastDecodeMs = ValueNotifier<double>(0);
+
+  /// Most chunks ever waiting for recognition at once. Above 1-2 means it is falling behind.
+  final maxQueueDepth = ValueNotifier<int>(0);
+
+  /// True while a saved recording is being fed through instead of the microphone ([startReplay]).
+  final replaying = ValueNotifier<bool>(false);
+
+  /// After a replay: how long chunking and recognition took against the audio's length.
+  final replayResult = ValueNotifier<String>('');
+
   Directory? sessionDir;
   ChunkerWorker? _worker;
+  AsrWorker? _asr;
+  Future<void>? _asrLoading;
+  final _waitingForAsr = <AudioChunk>[];
+  StreamSubscription<Float32List>? _replay;
+  Completer<void>? _replayDone;
   final _subs = <StreamSubscription<Object?>>[];
 
   /// Where the app keeps sessions and models. On Android this is
@@ -54,10 +86,7 @@ class RecordingSession {
     final files = await filesDir();
     final dir = Directory('${files.path}/sessions/${_timestamp(DateTime.now())}');
     sessionDir = dir;
-    chunks.value = const [];
-    slowestFeedMs.value = 0;
-    // Before the recorder starts, so the worker receives the audio from its first buffer.
-    await _startWorker(vadModelPath(files));
+    await _prepare(files);
 
     _subs.add(recorder.samples.listen((s) => _worker?.feed(s)));
     await _background.start();
@@ -69,13 +98,64 @@ class RecordingSession {
     }
   }
 
+  /// Feeds a saved recording through chunking and recognition instead of the microphone, at the pace of the
+  /// audio or as fast as possible. Nothing new is saved. [replayResult] reports the speed when it ends.
+  Future<void> startReplay(File wav, {bool realTime = true}) async {
+    final files = await filesDir();
+    sessionDir = null;
+    replayResult.value = '';
+    await _prepare(files);
+    await _asrLoading; // measure recognition, not model loading
+    await _background.start(); // the same CPU priority as a real recording, locked or not
+    replaying.value = true;
+    final done = _replayDone = Completer<void>();
+    var samples = 0;
+    final sw = Stopwatch()..start();
+    _replay = wavBuffers(wav, realTime: realTime).listen(
+      (b) {
+        samples += b.length;
+        _worker?.feed(b);
+      },
+      onError: (Object e) {
+        replayResult.value = 'Replay failed: $e';
+        if (!done.isCompleted) done.complete();
+      },
+      onDone: () async {
+        await _finishPipeline();
+        final audio = samples / kSampleRate;
+        final took = sw.elapsedMilliseconds / 1000;
+        replayResult.value =
+            '${audio.toStringAsFixed(1)} s of audio done in ${took.toStringAsFixed(1)} s '
+            '(${realTime ? 'real time, ' : ''}${(took / audio).toStringAsFixed(2)}× its length)';
+        replaying.value = false;
+        if (!done.isCompleted) done.complete();
+      },
+    );
+    await done.future;
+    await _teardown();
+  }
+
+  Future<void> _prepare(Directory files) async {
+    chunks.value = const [];
+    slowestFeedMs.value = 0;
+    captions.value = const [];
+    tentative.value = '';
+    lastDecodeMs.value = 0;
+    maxQueueDepth.value = 0;
+    // GigaAM takes seconds to load: recording starts meanwhile and its first chunks wait.
+    _asrLoading = _startAsr(files);
+    // Before the audio starts, so the worker receives it from the first buffer.
+    await _startWorker(vadModelPath(files));
+  }
+
   Future<void> _startWorker(String modelPath) async {
     try {
       final worker = await ChunkerWorker.spawn(_sileroFactory(modelPath));
       _worker = worker;
       _subs
         ..add(worker.chunks.listen(_addChunk, onError: _onWorkerError))
-        ..add(worker.slowestFeedMs.listen((ms) => slowestFeedMs.value = ms));
+        ..add(worker.slowestFeedMs.listen((ms) => slowestFeedMs.value = ms))
+        ..add(worker.tentativeAudio.listen((a) => _asr?.offerTentative(a)));
       vadStatus.value = 'Silero VAD v5';
     } catch (e) {
       _worker = null;
@@ -84,7 +164,48 @@ class RecordingSession {
     }
   }
 
-  void _addChunk(AudioChunk chunk) => chunks.value = [...chunks.value, chunk];
+  Future<void> _startAsr(Directory files) async {
+    final packDir = Directory('${files.path}/models/${kGigaTransducerPack.id}');
+    if (!ModelDownloader(Directory('${files.path}/models')).isInstalled(kGigaTransducerPack)) {
+      asrStatus.value = 'Recognition off: the speech model is not downloaded';
+      return;
+    }
+    asrStatus.value = 'Loading GigaAM v3…';
+    try {
+      final sw = Stopwatch()..start();
+      final asr = await AsrWorker.spawn(_gigaFactory(packDir.path));
+      _asr = asr;
+      _subs
+        ..add(asr.captions.listen(_addCaption, onError: (Object e) => debugPrint('RecordingSession: $e')))
+        ..add(asr.tentative.listen((t) => tentative.value = t))
+        ..add(asr.queueDepth.listen((n) {
+          if (n > maxQueueDepth.value) maxQueueDepth.value = n;
+        }));
+      asrStatus.value = 'GigaAM v3 (loaded in ${(sw.elapsedMilliseconds / 1000).toStringAsFixed(1)} s)';
+      _waitingForAsr.forEach(asr.submit);
+      _waitingForAsr.clear();
+    } catch (e) {
+      asrStatus.value = 'Recognition off: $e';
+      debugPrint('RecordingSession: $e');
+    }
+  }
+
+  void _addChunk(AudioChunk chunk) {
+    chunks.value = [...chunks.value, chunk];
+    final asr = _asr;
+    if (asr != null) {
+      asr.submit(chunk);
+    } else if (_asrLoading != null) {
+      _waitingForAsr.add(chunk);
+    }
+    // The speech in progress just became this chunk; its final caption follows.
+    tentative.value = '';
+  }
+
+  void _addCaption(Caption c) {
+    captions.value = [...captions.value, c];
+    lastDecodeMs.value = c.decodeMs;
+  }
 
   void _onWorkerError(Object e) {
     // Recording carries on: the WAV is complete without chunks.
@@ -93,12 +214,28 @@ class RecordingSession {
   }
 
   /// Stops recording, emits the speech still in progress and shuts the worker down.
+  /// A replay stops where it is.
   Future<File?> stop() async {
+    if (replaying.value) {
+      await _replay?.cancel();
+      replaying.value = false;
+      replayResult.value = 'Replay stopped';
+      _replayDone?.complete();
+      return null;
+    }
     final file = await recorder.stop();
-    final last = await _worker?.finish() ?? const <AudioChunk>[];
-    if (last.isNotEmpty) chunks.value = [...chunks.value, ...last];
+    await _finishPipeline();
     await _teardown();
     return file;
+  }
+
+  Future<void> _finishPipeline() async {
+    final last = await _worker?.finish() ?? const <AudioChunk>[];
+    last.forEach(_addChunk);
+    // Captions for every chunk, including those still queued; the stream listener collects them.
+    await _asrLoading;
+    await _asr?.finish();
+    tentative.value = '';
   }
 
   Future<void> _teardown() async {
@@ -108,6 +245,12 @@ class RecordingSession {
     _subs.clear();
     _worker?.kill();
     _worker = null;
+    _asr?.kill();
+    _asr = null;
+    _asrLoading = null;
+    _waitingForAsr.clear();
+    _replay = null;
+    _replayDone = null;
     await _background.stop();
   }
 
@@ -117,12 +260,22 @@ class RecordingSession {
     chunks.dispose();
     vadStatus.dispose();
     slowestFeedMs.dispose();
+    captions.dispose();
+    tentative.dispose();
+    asrStatus.dispose();
+    lastDecodeMs.dispose();
+    maxQueueDepth.dispose();
+    replaying.dispose();
+    replayResult.dispose();
   }
 }
 
 /// Top-level so the closure captures only [modelPath]. Made inside a method, it could capture
 /// the session, which holds an isolate handle and cannot be sent to another isolate.
 VadFactory _sileroFactory(String modelPath) => () => SileroVadEngine.load(modelPath);
+
+/// Top-level for the same reason as [_sileroFactory].
+AsrFactory _gigaFactory(String packDir) => () => GigaAmEngine.load(packDir);
 
 String _timestamp(DateTime t) {
   String two(int n) => n.toString().padLeft(2, '0');
