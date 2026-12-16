@@ -66,7 +66,10 @@ void main() {
       expect(u32(bytes, 4), 36 + 8);
       expect(u32(bytes, 24), 16000);
       expect(u32(bytes, 40), 8);
-      expect(bytes.sublist(44), [...pcm([1, 2, 3]), ...pcm([4])]);
+      expect(bytes.sublist(44), [
+        ...pcm([1, 2, 3]),
+        ...pcm([4]),
+      ]);
     });
 
     test('reports its duration from the bytes written', () async {
@@ -85,7 +88,11 @@ void main() {
     test('repairHeader recovers the audio of a file whose header was never patched', () async {
       // What a crash leaves behind: the zero-size header, then raw audio (here with a half sample).
       final file = File('${tmp.path}/crash.wav');
-      await file.writeAsBytes([...wavHeader(0), ...pcm([7, 8, 9]), 0x55]);
+      await file.writeAsBytes([
+        ...wavHeader(0),
+        ...pcm([7, 8, 9]),
+        0x55,
+      ]);
 
       expect(await WavWriter.repairHeader(file), 6);
       final bytes = await file.readAsBytes();

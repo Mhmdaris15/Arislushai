@@ -16,15 +16,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 late SharedPreferences _prefs;
 
 Widget _host(Widget child, {Brightness brightness = Brightness.light}) => ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(_prefs)],
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(size: Size(390, 844), disableAnimations: true),
-          child: AppTheme.standard(brightness: brightness, child: child),
-        ),
-      ),
-    );
+  overrides: [sharedPreferencesProvider.overrideWithValue(_prefs)],
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: MediaQuery(
+      data: const MediaQueryData(size: Size(390, 844), disableAnimations: true),
+      child: AppTheme.standard(brightness: brightness, child: child),
+    ),
+  ),
+);
 
 Future<void> _loadFont(String family, String path) async {
   final bytes = File(path).readAsBytesSync();
@@ -110,7 +110,13 @@ void main() {
   group('widgets', () {
     testWidgets('PillChip reports taps and keeps a 44 px touch target', (tester) async {
       var taps = 0;
-      await tester.pumpWidget(_host(Center(child: PillChip(label: 'EN', onTap: () => taps++))));
+      await tester.pumpWidget(
+        _host(
+          Center(
+            child: PillChip(label: 'EN', onTap: () => taps++),
+          ),
+        ),
+      );
       await tester.tap(find.text('EN'));
       expect(taps, 1);
       expect(tester.getSize(find.byType(PillChip)).height, greaterThanOrEqualTo(44));
@@ -118,9 +124,7 @@ void main() {
 
     testWidgets('FloatingNavBar emits the tapped index', (tester) async {
       int? picked;
-      await tester.pumpWidget(
-        _host(Center(child: FloatingNavBar(currentIndex: 0, onChanged: (i) => picked = i))),
-      );
+      await tester.pumpWidget(_host(Center(child: FloatingNavBar(currentIndex: 0, onChanged: (i) => picked = i))));
       await tester.tap(find.bySemanticsLabel('Settings'));
       expect(picked, 2);
     });
@@ -128,16 +132,18 @@ void main() {
     testWidgets('BentoCard with onTap is a button', (tester) async {
       var taps = 0;
       await tester.pumpWidget(
-        _host(Center(child: BentoCard(onTap: () => taps++, child: const Text('x')))),
+        _host(
+          Center(
+            child: BentoCard(onTap: () => taps++, child: const Text('x')),
+          ),
+        ),
       );
       await tester.tap(find.text('x'));
       expect(taps, 1);
     });
 
     testWidgets('AuraScaffold shows body and floating bar', (tester) async {
-      await tester.pumpWidget(
-        _host(const AuraScaffold(body: Text('body'), floatingBar: Text('bar'))),
-      );
+      await tester.pumpWidget(_host(const AuraScaffold(body: Text('body'), floatingBar: Text('bar'))));
       expect(find.text('body'), findsOneWidget);
       expect(find.text('bar'), findsOneWidget);
     });
@@ -188,7 +194,14 @@ void main() {
     testWidgets('FloatingNavBar and chips build in dark mode', (tester) async {
       await tester.pumpWidget(
         _host(
-          Center(child: Column(children: [PillChip(label: 'EN', selected: true, onTap: () {}), FloatingNavBar(currentIndex: 1, onChanged: (_) {})])),
+          Center(
+            child: Column(
+              children: [
+                PillChip(label: 'EN', selected: true, onTap: () {}),
+                FloatingNavBar(currentIndex: 1, onChanged: (_) {}),
+              ],
+            ),
+          ),
           brightness: Brightness.dark,
         ),
       );

@@ -6,7 +6,13 @@ import '../audio/audio_format.dart';
 
 /// One caption as saved: when it was said (ms from the start of the recording), the Russian text, its translations.
 class SavedCaption {
-  const SavedCaption({required this.index, required this.startMs, required this.lengthMs, required this.ru, this.translations = const {}});
+  const SavedCaption({
+    required this.index,
+    required this.startMs,
+    required this.lengthMs,
+    required this.ru,
+    this.translations = const {},
+  });
 
   final int index;
   final int startMs;
@@ -119,7 +125,12 @@ class SessionStore {
 
   Future<SessionDetail> load(String id) => _read(id);
 
-  Future<void> saveSummary(String id, {required String title, required String summary, required int coveredCaptions}) async {
+  Future<void> saveSummary(
+    String id, {
+    required String title,
+    required String summary,
+    required int coveredCaptions,
+  }) async {
     final meta = _meta(id)
       ..['title'] = title
       ..['summary'] = summary
@@ -205,8 +216,18 @@ List<SavedCaption> parseLog(String text) {
 }
 
 const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 String _two(int n) => n.toString().padLeft(2, '0');

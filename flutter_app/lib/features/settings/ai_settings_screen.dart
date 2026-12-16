@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/ai/ai_settings.dart';
-import '../../core/ai/gemini_client.dart';
+import '../../core/ai/ai_client.dart';
+import '../../core/ai/summary_prompt.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/aura_scaffold.dart';
@@ -13,7 +14,7 @@ import '../../core/theme/feedback.dart';
 import '../../core/theme/pill_button.dart';
 import '../../core/theme/pill_chip.dart';
 
-/// Gemini key, model, summary language and automatic summaries.
+/// Provider (Gemini or NVIDIA), its key and model, summary language and automatic summaries.
 class AiSettingsScreen extends ConsumerStatefulWidget {
   const AiSettingsScreen({super.key});
 
@@ -29,8 +30,6 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   bool _statusOk = false;
   List<String>? _models;
 
-  static final _keyPage = Uri.parse('https://aistudio.google.com/apikey');
-
   @override
   void dispose() {
     _key.dispose();
@@ -45,7 +44,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     try {
       _status = await job();
       _statusOk = true;
-    } on GeminiException catch (e) {
+    } on AiException catch (e) {
       _status = e.message;
       _statusOk = false;
     }
@@ -54,9 +53,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
 
   Future<void> _saveKey() => _run(() async {
     final key = _key.text.trim();
-    if (key.isEmpty) throw GeminiException('Paste the key first.');
+    if (key.isEmpty) throw AiException('Paste the key first.');
     final ai = await ref.read(aiSettingsProvider.future);
-    await ref.read(geminiClientProvider).test(apiKey: key, model: ai.model);
+    await ref.read(aiClientOf(ai.provider)).test(apiKey: key, model: ai.model);
     await ref.read(aiSettingsProvider.notifier).setApiKey(key);
     _key.clear();
     return 'Key saved. ${ai.model} answered, so summaries are ready.';
@@ -64,22 +63,45 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
 
   Future<void> _test() => _run(() async {
     final ai = await ref.read(aiSettingsProvider.future);
-    await ref.read(geminiClientProvider).test(apiKey: ai.apiKey, model: ai.model);
+    await ref.read(aiClientOf(ai.provider)).test(apiKey: ai.apiKey, model: ai.model);
     return '${ai.model} answered. Summaries work.';
   });
 
   Future<void> _loadModels() => _run(() async {
     final ai = await ref.read(aiSettingsProvider.future);
-    final list = await ref.read(geminiClientProvider).listModels(ai.apiKey);
-    setState(() => _models = [for (final m in list) if (m.startsWith('gemini')) m]);
-    return 'Your key can use ${_models!.length} Gemini models. Flash-Lite models are free and fast; Pro models write '
-        'better summaries but may need a paid key.';
+    final list = await ref.read(aiClientOf(ai.provider)).listModels(ai.apiKey);
+    return switch (ai.provider) {
+      AiProvider.gemini => () {
+        setState(
+          () => _models = [
+            for (final m in list)
+              if (m.startsWith('gemini')) m,
+          ],
+        );
+        return 'Your key can use ${_models!.length} Gemini models. Flash-Lite models are free and fast; Pro models '
+            'write better summaries but need a key with billing turned on.';
+      }(),
+      AiProvider.nvidia => () {
+        setState(() => _models = list);
+        return 'NVIDIA lists ${list.length} chat models. Those marked Free Endpoint on build.nvidia.com cost nothing; '
+            'big reasoning models write more slowly.';
+      }(),
+    };
   });
+
+  Future<void> _switchTo(AiProvider p) async {
+    await ref.read(aiSettingsProvider.notifier).setProvider(p);
+    _key.clear();
+    setState(() {
+      _status = '';
+      _models = null;
+    });
+  }
 
   Future<void> _removeKey() async {
     final ok = await confirm(
       context,
-      title: 'Remove the API key?',
+      title: 'Remove the ${ref.read(aiSettingsProvider).value?.provider.label ?? ''} key?',
       body: 'Summaries stop until you add a key again. Saved summaries stay.',
       confirmLabel: 'Remove',
     );
@@ -101,14 +123,20 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s48),
         children: [
-          Align(alignment: Alignment.centerLeft, child: BackLink(label: 'Settings', icon: AppIcon.caretLeft.regular)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: BackLink(label: 'Settings', icon: AppIcon.caretLeft.regular),
+          ),
           const SizedBox(height: AppSpace.s8),
           Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Text('AI', style: t.heroLight), Text('summaries', style: t.heroBold)],
+                  children: [
+                    Text('AI', style: t.heroLight),
+                    Text('summaries', style: t.heroBold),
+                  ],
                 ),
               ),
               const Illustration('key', size: 72),
@@ -116,8 +144,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           ),
           const SizedBox(height: AppSpace.s8),
           Text(
-            'Google Gemini writes a title and a short summary of each lecture, using your own free API key. Only the '
-            'transcript text is sent, never audio, and only when you tap Summary or a recording stops.',
+            'An AI model writes a title and a short summary of each lecture, using your own free key from Google or '
+            'NVIDIA. Only the transcript text is sent, never audio, and only when you tap Summary or a recording stops.',
             style: t.bodyMuted,
           ),
           const SizedBox(height: AppSpace.s24),
@@ -125,30 +153,76 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text('Who writes summaries', style: t.body.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: AppSpace.s16),
+                Wrap(
+                  spacing: AppSpace.s8,
+                  children: [
+                    for (final p in AiProvider.values)
+                      PillChip(
+                        label: ai.keyFor(p).isEmpty ? p.label : '${p.label}, key saved',
+                        selected: ai.provider == p,
+                        onTap: () => _switchTo(p),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s16),
+                Text(switch (ai.provider) {
+                  AiProvider.gemini =>
+                    "Google's Gemini Flash-Lite: free, fast and tested with Russian lectures. Google blocks some "
+                        'countries, Russia among them: there the phone itself needs a VPN.',
+                  AiProvider.nvidia =>
+                    'Open models such as Qwen, Kimi and GLM on NVIDIA\'s free endpoints, about 40 requests a minute. '
+                        'Sign-up needs a phone number, and NVIDIA may also limit Russia: keep a VPN on the phone handy.',
+                }, style: t.bodyMuted),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.s16),
+          BentoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Row(
                   children: [
-                    Icon(ai.ready ? AppIcon.checkCircle.fill : AppIcon.key.regular, color: ai.ready ? c.offlineReady : c.ink, size: 22),
+                    Icon(
+                      ai.ready ? AppIcon.checkCircle.fill : AppIcon.key.regular,
+                      color: ai.ready ? c.offlineReady : c.ink,
+                      size: 22,
+                    ),
                     const SizedBox(width: AppSpace.s8),
                     Expanded(
-                      child: Text(ai.ready ? 'API key saved' : 'Add your API key', style: t.body.copyWith(fontWeight: FontWeight.w700)),
+                      child: Text(
+                        ai.ready ? '${ai.provider.label} key saved' : 'Add your ${ai.provider.label} key',
+                        style: t.body.copyWith(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpace.s8),
                 if (!ai.ready) ...[
-                  Text(
-                    'Create a free key in Google AI Studio (sign in with your Google account, then Create API key) and '
-                    'paste it here. It is stored encrypted on this phone.',
-                    style: t.bodyMuted,
-                  ),
+                  Text(switch (ai.provider) {
+                    AiProvider.gemini =>
+                      'Create a free key in Google AI Studio (sign in with your Google account, then Create API key) '
+                          'and paste it here. It is stored encrypted on this phone.',
+                    AiProvider.nvidia =>
+                      'Create a free key on build.nvidia.com (sign in or join the NVIDIA Developer Program, then '
+                          'Generate API Key; it starts with nvapi-) and paste it here. It is stored encrypted on this '
+                          'phone.',
+                  }, style: t.bodyMuted),
                   const SizedBox(height: AppSpace.s16),
                   PillChip(
-                    label: 'Open Google AI Studio',
+                    label: 'Open ${ai.provider.keySite}',
                     leading: Icon(AppIcon.external.regular, size: 16),
-                    onTap: () => launchUrl(_keyPage, mode: LaunchMode.externalApplication),
+                    onTap: () => launchUrl(Uri.parse(ai.provider.keyPage), mode: LaunchMode.externalApplication),
                   ),
                   const SizedBox(height: AppSpace.s16),
-                  _KeyField(controller: _key, visible: _showKey, onToggle: () => setState(() => _showKey = !_showKey)),
+                  _KeyField(
+                    provider: ai.provider,
+                    controller: _key,
+                    visible: _showKey,
+                    onToggle: () => setState(() => _showKey = !_showKey),
+                  ),
                   const SizedBox(height: AppSpace.s16),
                   PillButton(label: _busy ? 'Checking the key' : 'Save key', onPressed: _busy ? null : _saveKey),
                 ] else
@@ -156,7 +230,11 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                     spacing: AppSpace.s8,
                     runSpacing: AppSpace.s8,
                     children: [
-                      PillChip(label: 'Test', leading: Icon(AppIcon.checkCircle.regular, size: 16), onTap: _busy ? null : _test),
+                      PillChip(
+                        label: 'Test',
+                        leading: Icon(AppIcon.checkCircle.regular, size: 16),
+                        onTap: _busy ? null : _test,
+                      ),
                       PillChip(label: 'Remove key', leading: Icon(AppIcon.trash.regular, size: 16), onTap: _removeKey),
                     ],
                   ),
@@ -165,7 +243,11 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(_statusOk ? AppIcon.checkCircle.regular : AppIcon.warning.regular, size: 18, color: _statusOk ? c.offlineReady : c.recording),
+                      Icon(
+                        _statusOk ? AppIcon.checkCircle.regular : AppIcon.warning.regular,
+                        size: 18,
+                        color: _statusOk ? c.offlineReady : c.recording,
+                      ),
                       const SizedBox(width: AppSpace.s8),
                       Expanded(child: Text(_status, style: t.bodyMuted)),
                     ],
@@ -187,8 +269,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   spacing: AppSpace.s8,
                   runSpacing: AppSpace.s8,
                   children: [
-                    if (ai.model != kDefaultGeminiModel)
-                      PillChip(label: 'Use the free default', onTap: () => n.setModel(kDefaultGeminiModel)),
+                    if (ai.model != ai.provider.defaultModel)
+                      PillChip(label: 'Use the free default', onTap: () => n.setModel(ai.provider.defaultModel)),
                     PillChip(
                       label: _models == null ? 'Choose another model' : 'Refresh list',
                       leading: Icon(AppIcon.list.regular, size: 16),
@@ -198,7 +280,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                 ),
                 if (!ai.ready) ...[
                   const SizedBox(height: AppSpace.s8),
-                  Text('Save a key first: Google lists models only for a valid key.', style: t.bodyMuted),
+                  Text(
+                    'Save a key first: ${ai.provider.company} lists models only for a valid key.',
+                    style: t.bodyMuted,
+                  ),
                 ],
                 if (_models != null) ...[
                   const SizedBox(height: AppSpace.s16),
@@ -224,7 +309,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   spacing: AppSpace.s8,
                   runSpacing: AppSpace.s8,
                   children: [
-                    for (final l in kSummaryLanguages) PillChip(label: l, selected: ai.language == l, onTap: () => n.setLanguage(l)),
+                    for (final l in kSummaryLanguages)
+                      PillChip(label: l, selected: ai.language == l, onTap: () => n.setLanguage(l)),
                   ],
                 ),
               ],
@@ -237,7 +323,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               children: [
                 Text('When a recording stops', style: t.body.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text('Summarize it and give it a title in History. Needs the internet at that moment.', style: t.bodyMuted),
+                Text(
+                  'Summarize it and give it a title in History. Needs the internet at that moment.',
+                  style: t.bodyMuted,
+                ),
                 const SizedBox(height: AppSpace.s16),
                 Wrap(
                   spacing: AppSpace.s8,
@@ -256,8 +345,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
 }
 
 class _KeyField extends StatefulWidget {
-  const _KeyField({required this.controller, required this.visible, required this.onToggle});
+  const _KeyField({required this.provider, required this.controller, required this.visible, required this.onToggle});
 
+  final AiProvider provider;
   final TextEditingController controller;
   final bool visible;
   final VoidCallback onToggle;
@@ -280,7 +370,7 @@ class _KeyFieldState extends State<_KeyField> {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
     if (text.isEmpty) {
-      if (mounted) showToast(context, 'The clipboard is empty. Copy the key in AI Studio first.');
+      if (mounted) showToast(context, 'The clipboard is empty. Copy the key on ${widget.provider.keySite} first.');
       return;
     }
     widget.controller.text = text;
@@ -308,11 +398,11 @@ class _KeyFieldState extends State<_KeyField> {
                         ValueListenableBuilder(
                           valueListenable: widget.controller,
                           builder: (context, v, _) => v.text.isEmpty
-                              ? Text('Your Gemini API key', style: style.copyWith(color: c.inkMuted))
+                              ? Text('Your ${widget.provider.label} API key', style: style.copyWith(color: c.inkMuted))
                               : const SizedBox.shrink(),
                         ),
                         Semantics(
-                          label: 'Gemini API key',
+                          label: '${widget.provider.label} API key',
                           textField: true,
                           child: EditableText(
                             controller: widget.controller,
@@ -338,7 +428,11 @@ class _KeyFieldState extends State<_KeyField> {
                   behavior: HitTestBehavior.opaque,
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpace.s16),
-                    child: Icon(widget.visible ? AppIcon.eyeSlash.regular : AppIcon.eye.regular, size: 20, color: c.inkMuted),
+                    child: Icon(
+                      widget.visible ? AppIcon.eyeSlash.regular : AppIcon.eye.regular,
+                      size: 20,
+                      color: c.inkMuted,
+                    ),
                   ),
                 ),
               ),

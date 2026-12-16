@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/ai/ai_settings.dart';
-import '../../core/ai/gemini_client.dart';
+import '../../core/ai/ai_client.dart';
 import '../../core/audio/audio_recorder_service.dart';
 import '../../core/audio/audio_format.dart';
 import '../../core/history/session_store.dart';
@@ -75,7 +75,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     });
     try {
       await summarizeSaved(ref, d);
-    } on GeminiException catch (e) {
+    } on AiException catch (e) {
       _summaryError = e.message;
     }
     if (mounted) setState(() => _summarizing = false);
@@ -190,7 +190,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                     running: _summarizing,
                     error: _summaryError.isNotEmpty
                         ? _summaryError
-                        : (!aiReady && !hasSummary ? 'Add a Gemini API key in Settings to summarize recordings.' : ''),
+                        : (!aiReady && !hasSummary
+                              ? 'Add an API key in Settings, AI summaries, to summarize recordings.'
+                              : ''),
                     action: aiReady && !_summarizing && (!hasSummary || newSince > 0)
                         ? PillButton(
                             label: hasSummary ? 'Update summary' : 'Summarize',

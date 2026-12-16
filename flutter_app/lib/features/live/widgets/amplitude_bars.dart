@@ -45,10 +45,7 @@ class _BarsPainter extends CustomPainter {
       final h = (levels[i].clamp(0.0, 1.0) * size.height).clamp(barWidth, size.height);
       final x = i * (barWidth + gap);
       final y = (size.height - h) / 2;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(x, y, barWidth, h), Radius.circular(barWidth / 2)),
-        paint,
-      );
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y, barWidth, h), Radius.circular(barWidth / 2)), paint);
     }
   }
 

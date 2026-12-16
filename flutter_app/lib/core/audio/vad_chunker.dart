@@ -37,12 +37,7 @@ enum ChunkEnd {
 
 /// A piece of speech ready for recognition.
 class AudioChunk {
-  const AudioChunk({
-    required this.index,
-    required this.startSample,
-    required this.samples,
-    required this.end,
-  });
+  const AudioChunk({required this.index, required this.startSample, required this.samples, required this.end});
 
   final int index;
   final int startSample;

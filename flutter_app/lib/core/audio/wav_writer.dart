@@ -55,8 +55,7 @@ class WavWriter {
 
   int get dataBytes => _dataBytes;
 
-  Duration get duration =>
-      Duration(microseconds: _dataBytes * 1000000 ~/ (kSampleRate * kBytesPerSample));
+  Duration get duration => Duration(microseconds: _dataBytes * 1000000 ~/ (kSampleRate * kBytesPerSample));
 
   /// Appends little-endian PCM16 bytes (an even number of them).
   Future<void> write(Uint8List pcm16) {

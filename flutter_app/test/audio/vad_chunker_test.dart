@@ -58,9 +58,13 @@ void main() {
   test('a finished VAD segment becomes one chunk, padded 0.3 s before and 0.6 s after', () {
     final vad = FakeVad();
     final c = VadChunker(vad);
-    final chunks = feedAll(c, audio(5), beforeEach: (fed) {
-      if (fed == 4 * sr) vad.finishSegment(sr, 2 * sr); // speech from 1.0 s to 3.0 s
-    });
+    final chunks = feedAll(
+      c,
+      audio(5),
+      beforeEach: (fed) {
+        if (fed == 4 * sr) vad.finishSegment(sr, 2 * sr); // speech from 1.0 s to 3.0 s
+      },
+    );
 
     expect(chunks, hasLength(1));
     final ch = chunks.single;

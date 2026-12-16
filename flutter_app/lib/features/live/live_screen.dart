@@ -75,7 +75,10 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
       _startTicker();
       ref.invalidate(historyProvider);
     } on MicrophoneDeniedException {
-      setState(() => _error = 'Арислушай needs the microphone to hear the lecture. Allow it in the phone settings, then tap Start again.');
+      setState(
+        () => _error =
+            'Арислушай needs the microphone to hear the lecture. Allow it in the phone settings, then tap Start again.',
+      );
     } catch (e) {
       setState(() => _error = 'Recording could not start: $e');
     }
@@ -190,7 +193,9 @@ class _Header extends StatelessWidget {
     final c = context.colors;
     return Row(
       children: [
-        Expanded(child: Text('Арислушай', style: t.title.copyWith(fontWeight: FontWeight.w700))),
+        Expanded(
+          child: Text('Арислушай', style: t.title.copyWith(fontWeight: FontWeight.w700)),
+        ),
         Icon(AppIcon.shield.regular, size: 18, color: c.offlineReady),
         const SizedBox(width: 6),
         Text('On this phone', style: t.label.copyWith(color: c.inkMuted)),
@@ -252,7 +257,12 @@ class _RecorderCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s16),
           if (idle)
-            PillButton(label: 'Start recording', icon: AppIcon.microphone.fill, style: PillButtonStyle.accent, onPressed: onStart)
+            PillButton(
+              label: 'Start recording',
+              icon: AppIcon.microphone.fill,
+              style: PillButtonStyle.accent,
+              onPressed: onStart,
+            )
           else
             Row(
               children: [
@@ -338,7 +348,10 @@ class _LanguageRow extends ConsumerWidget {
       await ref.read(translationServiceProvider).ensurePacks();
     } catch (_) {
       if (context.mounted) {
-        showToast(context, '${kTranslationLanguages[code]} needs a one-time download. Connect to the internet and try again.');
+        showToast(
+          context,
+          '${kTranslationLanguages[code]} needs a one-time download. Connect to the internet and try again.',
+        );
       }
     }
   }
@@ -380,12 +393,19 @@ class _CaptionStream extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = [for (final c in captions) if (c.text.isNotEmpty) c];
+    final shown = [
+      for (final c in captions)
+        if (c.text.isNotEmpty) c,
+    ];
     // Reversed: index 0 is the bottom, so the list follows new captions without any scrolling code.
     final items = <Widget>[
       ...footer.reversed,
       if (tentative.isNotEmpty)
-        CaptionBubble(russian: tentative, tentative: true, translations: translationLines(tentativeTranslations, targets)),
+        CaptionBubble(
+          russian: tentative,
+          tentative: true,
+          translations: translationLines(tentativeTranslations, targets),
+        ),
       for (final c in shown.reversed)
         _CopyableCaption(
           text: c.text,
@@ -502,7 +522,8 @@ class _ReadyEmpty extends StatelessWidget {
   Widget build(BuildContext context) => const EmptyState(
     illustration: 'studio_microphone',
     title: 'Ready when the lecture starts',
-    body: 'Put the phone near the speaker and tap Start recording. Russian captions appear here with your '
+    body:
+        'Put the phone near the speaker and tap Start recording. Russian captions appear here with your '
         'translations. Everything runs on this phone, even in airplane mode.',
   );
 }

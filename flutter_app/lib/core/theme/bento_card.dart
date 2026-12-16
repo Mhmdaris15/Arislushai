@@ -95,9 +95,7 @@ class _BentoCardState extends State<BentoCard> {
               colors: [c.obsidianRaised, c.obsidian],
             ),
             border: Border.all(color: const Color(0x14FFFFFF)),
-            boxShadow: const [
-              BoxShadow(color: Color(0x33141416), blurRadius: 32, offset: Offset(0, 14)),
-            ],
+            boxShadow: const [BoxShadow(color: Color(0x33141416), blurRadius: 32, offset: Offset(0, 14))],
           ),
           child: content,
         );
@@ -141,6 +139,6 @@ class _BentoCardState extends State<BentoCard> {
   }
 
   List<BoxShadow> _shadow(AppColors c) => const [
-        BoxShadow(color: Color(0x0F141416), blurRadius: 24, offset: Offset(0, 8)),
-      ];
+    BoxShadow(color: Color(0x0F141416), blurRadius: 24, offset: Offset(0, 8)),
+  ];
 }

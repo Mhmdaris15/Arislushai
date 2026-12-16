@@ -38,7 +38,10 @@ void main() {
         textDirection: TextDirection.ltr,
         child: MediaQuery(
           data: const MediaQueryData(size: Size(390, 844), disableAnimations: true),
-          child: AppTheme.standard(brightness: Brightness.light, child: SetupScreen(controller: controller)),
+          child: AppTheme.standard(
+            brightness: Brightness.light,
+            child: SetupScreen(controller: controller),
+          ),
         ),
       ),
     );

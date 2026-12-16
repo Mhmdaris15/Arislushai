@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:arislushai/core/ai/ai_client.dart';
 import 'package:arislushai/core/ai/gemini_client.dart';
+import 'package:arislushai/core/ai/summary_prompt.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -24,10 +26,12 @@ http.Response reply(String text) => http.Response(
 void main() {
   test('sends the key in a header, never in the URL, and returns the text', () async {
     late http.Request seen;
-    final c = GeminiClient(client: MockClient((r) async {
-      seen = r;
-      return reply('OK');
-    }));
+    final c = GeminiClient(
+      client: MockClient((r) async {
+        seen = r;
+        return reply('OK');
+      }),
+    );
     expect(await c.generate(apiKey: 'secret-key', model: 'gemini-3.1-flash-lite', system: 's', user: 'u'), 'OK');
     expect(seen.url.toString(), isNot(contains('secret-key')));
     expect(seen.url.path, endsWith('/models/gemini-3.1-flash-lite:generateContent'));
@@ -40,7 +44,9 @@ void main() {
     var calls = 0;
     final c = GeminiClient(
       backoff: Duration.zero,
-      client: MockClient((r) async => ++calls < 3 ? http.Response('{"error":{"message":"high demand"}}', 503) : reply('done')),
+      client: MockClient(
+        (r) async => ++calls < 3 ? http.Response('{"error":{"message":"high demand"}}', 503) : reply('done'),
+      ),
     );
     expect(await c.generate(apiKey: 'k', model: 'm', system: 's', user: 'u'), 'done');
     expect(calls, 3);
@@ -57,22 +63,51 @@ void main() {
     );
     await expectLater(
       c.generate(apiKey: 'k', model: 'm', system: 's', user: 'u'),
-      throwsA(isA<GeminiException>().having((e) => e.message, 'message', contains('key is not valid'))),
+      throwsA(isA<AiException>().having((e) => e.message, 'message', contains('key is not valid'))),
     );
     expect(calls, 1);
   });
 
+  test('a location block says the VPN must be on the phone, not the computer', () async {
+    final c = GeminiClient(
+      backoff: Duration.zero,
+      client: MockClient(
+        (r) async => http.Response(
+          '{"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}',
+          400,
+        ),
+      ),
+    );
+    await expectLater(
+      c.generate(apiKey: 'k', model: 'm', system: 's', user: 'u'),
+      throwsA(isA<AiException>().having((e) => e.message, 'message', contains('VPN on this phone'))),
+    );
+  });
+
   test('lists only models that can generate text', () async {
-    final c = GeminiClient(client: MockClient((r) async => http.Response(
-      jsonEncode({
-        'models': [
-          {'name': 'models/gemini-3.1-flash-lite', 'supportedGenerationMethods': ['generateContent']},
-          {'name': 'models/text-embedding-5', 'supportedGenerationMethods': ['embedContent']},
-          {'name': 'models/gemini-3.1-pro', 'supportedGenerationMethods': ['generateContent', 'countTokens']},
-        ],
-      }),
-      200,
-    )));
+    final c = GeminiClient(
+      client: MockClient(
+        (r) async => http.Response(
+          jsonEncode({
+            'models': [
+              {
+                'name': 'models/gemini-3.1-flash-lite',
+                'supportedGenerationMethods': ['generateContent'],
+              },
+              {
+                'name': 'models/text-embedding-5',
+                'supportedGenerationMethods': ['embedContent'],
+              },
+              {
+                'name': 'models/gemini-3.1-pro',
+                'supportedGenerationMethods': ['generateContent', 'countTokens'],
+              },
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
     expect(await c.listModels('k'), ['gemini-3.1-flash-lite', 'gemini-3.1-pro']);
   });
 

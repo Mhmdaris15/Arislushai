@@ -20,7 +20,8 @@ class FakeAsr implements AsrEngine {
   void dispose() {}
 }
 
-AsrFactory fake(int delayMs) => () => FakeAsr(delayMs);
+AsrFactory fake(int delayMs) =>
+    () => FakeAsr(delayMs);
 
 AsrEngine broken() => throw StateError('model missing');
 
