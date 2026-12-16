@@ -161,7 +161,7 @@ void main() {
       await tester.pumpWidget(_host(const DesignGalleryScreen()));
       await tester.pump(const Duration(milliseconds: 300));
       await expectLater(find.byType(DesignGalleryScreen), matchesGoldenFile('goldens/gallery_viewport.png'));
-    });
+    }, tags: 'golden');
 
     testWidgets('golden: design gallery, full page', (tester) async {
       tester.view.physicalSize = const Size(390, 1900) * 3;
@@ -172,7 +172,7 @@ void main() {
       await tester.pumpWidget(_host(const DesignGalleryScreen()));
       await tester.pump(const Duration(milliseconds: 300));
       await expectLater(find.byType(DesignGalleryScreen), matchesGoldenFile('goldens/gallery_full.png'));
-    });
+    }, tags: 'golden');
     testWidgets('golden: design gallery, dark, full page', (tester) async {
       tester.view.physicalSize = const Size(390, 1900) * 3;
       tester.view.devicePixelRatio = 3;
@@ -183,7 +183,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
       await expectLater(find.byType(DesignGalleryScreen), matchesGoldenFile('goldens/gallery_dark_full.png'));
-    });
+    }, tags: 'golden');
 
     testWidgets('FloatingNavBar and chips build in dark mode', (tester) async {
       await tester.pumpWidget(

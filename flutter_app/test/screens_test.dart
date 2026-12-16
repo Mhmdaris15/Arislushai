@@ -1,3 +1,7 @@
+/// Pixel renders of every screen, made on Windows; CI skips them (text rasterises differently on Linux).
+@Tags(['golden'])
+library;
+
 import 'dart:io';
 
 import 'package:arislushai/core/ai/ai_settings.dart';
