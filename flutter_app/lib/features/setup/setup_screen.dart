@@ -12,6 +12,7 @@ import '../../core/settings/translation_targets.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/aura_scaffold.dart';
 import '../../core/theme/bento_card.dart';
+import '../../core/theme/feedback.dart';
 import '../../core/theme/pill_button.dart';
 import 'setup_controller.dart';
 
@@ -96,11 +97,21 @@ class SetupScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: AppSpace.s48, bottom: AppSpace.s48),
         children: [
-          Text('Setting', style: t.heroLight),
-          Text('things up', style: t.heroBold),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Text('Setting', style: t.heroLight), Text('things up', style: t.heroBold)],
+                ),
+              ),
+              const Illustration('package', size: 80),
+            ],
+          ),
           const SizedBox(height: AppSpace.s8),
           Text(
-            'Арислушай works offline. First it downloads its speech models, once.',
+            'Арислушай works offline. First it downloads its speech models, once. After that, lectures are '
+            'captioned without the internet.',
             style: t.bodyMuted,
           ),
           const SizedBox(height: AppSpace.s24),

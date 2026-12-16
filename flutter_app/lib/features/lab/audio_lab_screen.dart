@@ -8,7 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/audio_recorder_service.dart';
 import '../../core/audio/recording_session.dart';
 import '../../core/audio/vad_chunker.dart';
+import '../../core/live/live_providers.dart';
 import '../../core/settings/translation_targets.dart';
+import '../../core/theme/feedback.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/aura_scaffold.dart';
@@ -30,7 +32,8 @@ class AudioLabScreen extends ConsumerStatefulWidget {
 }
 
 class _AudioLabScreenState extends ConsumerState<AudioLabScreen> {
-  late final _session = RecordingSession(translation: ref.read(translationServiceProvider));
+  // The app's one session, so the speed test and Live never fight over the microphone.
+  late final RecordingSession _session = ref.read(recordingSessionProvider);
   final _levels = List<double>.filled(14, 0, growable: true);
   Timer? _ticker;
   String? _message;
@@ -54,17 +57,6 @@ class _AudioLabScreenState extends ConsumerState<AudioLabScreen> {
     ]..sort((a, b) => b.path.compareTo(a.path));
     if (!mounted) return;
     setState(() => _recordings = [for (final f in wavs.take(5)) (f, (f.lengthSync() - 44) / 32000)]);
-  }
-
-  /// Switching a language on fetches its pack now, while there may still be internet.
-  Future<void> _toggleLanguage(String code, bool on) async {
-    await ref.read(translationTargetsProvider.notifier).set(code, on: on);
-    if (!on) return;
-    try {
-      await ref.read(translationServiceProvider).ensurePacks();
-    } catch (e) {
-      if (mounted) setState(() => _message = 'Could not download the ${kTranslationLanguages[code]} pack: $e');
-    }
   }
 
   Future<void> _replay(File wav, {required bool realTime}) async {
@@ -103,7 +95,6 @@ class _AudioLabScreenState extends ConsumerState<AudioLabScreen> {
   void dispose() {
     _ticker?.cancel();
     _rec.level.removeListener(_onLevel);
-    unawaited(_session.dispose());
     super.dispose();
   }
 
@@ -140,29 +131,17 @@ class _AudioLabScreenState extends ConsumerState<AudioLabScreen> {
           return ListView(
             padding: const EdgeInsets.only(top: AppSpace.s24, bottom: AppSpace.s48),
             children: [
-              Text('Audio', style: t.heroLight),
-              Text('lab', style: t.heroBold),
+              Align(alignment: Alignment.centerLeft, child: BackLink(label: 'Settings', icon: AppIcon.caretLeft.regular)),
+              Text('Speed', style: t.heroLight),
+              Text('test', style: t.heroBold),
               const SizedBox(height: AppSpace.s8),
               Text(
-                _session.vadStatus.value.isEmpty ? 'Phase 2 · recorder, chunker, recognition' : _session.vadStatus.value,
+                _session.vadStatus.value.isEmpty
+                    ? 'Replay a saved recording through recognition and see how fast this phone is.'
+                    : _session.vadStatus.value,
                 style: t.bodyMuted,
               ),
               if (_session.asrStatus.value.isNotEmpty) Text(_session.asrStatus.value, style: t.bodyMuted),
-              const SizedBox(height: AppSpace.s16),
-              Wrap(
-                spacing: AppSpace.s8,
-                runSpacing: AppSpace.s8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text('Translate into', style: t.bodyMuted),
-                  for (final MapEntry(key: code, value: name) in kTranslationLanguages.entries)
-                    PillChip(
-                      label: name,
-                      selected: targets.contains(code),
-                      onTap: () => _toggleLanguage(code, !targets.contains(code)),
-                    ),
-                ],
-              ),
               const SizedBox(height: AppSpace.s24),
               BentoCard(
                 surface: BentoSurface.obsidian,

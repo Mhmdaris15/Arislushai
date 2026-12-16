@@ -35,8 +35,8 @@ class PillChip extends StatelessWidget {
           duration: AppMotion.of(context),
           curve: AppMotion.curve,
           constraints: const BoxConstraints(minHeight: 44),
+          // No alignment here: an aligned Container fills its width, which stretches chips in a Wrap.
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(AppRadius.pill),

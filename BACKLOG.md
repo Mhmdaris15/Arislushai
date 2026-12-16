@@ -29,8 +29,8 @@ Last updated: 2026-12-15.
 
 ## Before the next release
 
-- [ ] **Copy transcript text.** Requested by a current user: there is no way to copy the transcription today.
-      In the Flutter app: copy one caption (long-press) and copy a whole recording (Live and History).
+- [x] **Copy transcript text.** Requested by a current user. Done in 2.0: long-press copies one caption (Live and
+      History), and a recording's page has Copy all and Share as text or JSON.
       Users are still on the Kotlin app (1.0.1), so a small Kotlin 1.0.2 with the same feature could ship long
       before the Flutter app.
 - [ ] **Fix the problem on a friend's Oppo phone.** The app works on Samsung and Realme, but a friend's modern Oppo
@@ -45,6 +45,12 @@ Last updated: 2026-12-15.
       and translation failed in release only. Turning it back on needs keep rules for `com.google.mlkit` and
       a release-build test of translation. Saves only a few MB.
 - [ ] Dark mode: check the text contrast on the dark hero card.
+- [ ] **OpenRouter in 2.0.** 1.0.1 takes a Gemini or an OpenRouter key; 2.0 takes Gemini only for now (free tier,
+      one provider to test). Add OpenRouter if a user asks for it.
+- [ ] **Summary quality.** Rate summaries of a few real lectures per model (Flash-Lite vs Flash vs Pro on a billed
+      key) before changing the default model.
+- [ ] **Golden tests on CI.** Pixel tests are rendered on Windows and skipped on Linux CI. A Windows CI job, or
+      goldens rendered in CI, would catch visual regressions there too.
 
 ## Research
 

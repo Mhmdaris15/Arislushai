@@ -34,7 +34,7 @@ Indonesian**, all on the phone. Audio and transcripts never leave the device unl
 - **Tentative captions.** Dimmed italic text and translation appear for speech still in progress and are replaced by the final caption when the chunk ends.
 - **Endless feed.** Scroll back through the whole lecture while it keeps recording; a **↓ Live** button jumps back.
 - **History.** Every recording is saved as it happens (a crash loses nothing), shown as an expandable section with its own title and summary. Deleting a recording removes its audio, transcript and summary.
-- **Optional AI summaries and titles.** Enter your own Gemini or OpenRouter key; press **✦ Summary** at any time, or let the app summarise when a recording ends. Off until you add a key.
+- **Optional AI summaries and titles.** Enter your own Gemini key (2.0; 1.0.1 also takes OpenRouter); press **✦ Summary** at any time, or let the app summarise when a recording ends. Off until you add a key.
 - **Works with the screen locked.** A foreground microphone service plus captions shown over the lock screen keep the app running at full speed.
 - **Built-in benchmarks.** Replay a WAV file and get a report of speed, delay, memory, battery and heat.
 
@@ -83,32 +83,34 @@ The model comparison behind the default choice is in [MODELS.md](MODELS.md).
 
 ## Install
 
-### From a release (easiest)
+### Арислушай 2.0 (recommended, no PC needed)
 
-1. Download `arislushai-1.0.1.apk` from the [latest release](https://github.com/Mhmdaris15/Arislushai/releases/latest) and allow installing from your browser or file manager.
-2. Open the app once, then install the speech models from a PC (below). The app cannot recognise speech without them.
-
-### Preview: the new app (2.0, rewritten in Flutter)
-
-A preview of the rewrite installs from the APK alone: **no PC needed**. It installs next to 1.0.1 (it is a separate
-app), so you can try it without losing anything.
-
-1. From the release marked *2.0.0-preview*, download **`arislushai-2.0.0-preview.1-arm64.apk`** (65 MB; fits almost
-   every phone from the last eight years). If it says the app is not compatible, use
-   `arislushai-2.0.0-preview.1-armeabi-v7a.apk` (older 32-bit phones) or the universal APK (175 MB, works everywhere).
+1. From the [latest release](https://github.com/Mhmdaris15/Arislushai/releases/latest), download
+   **`arislushai-2.0.0-arm64.apk`** (about 65 MB; fits almost every phone from the last eight years). If Android says
+   the app is not compatible, use `arislushai-2.0.0-armeabi-v7a.apk` (older 32-bit phones) or the universal APK
+   (180 MB, works everywhere).
 2. Allow installing from your browser or file manager, install it, and open it.
 3. It downloads its speech models by itself (**232 MB, once**: about a minute on good Wi-Fi). On mobile data it asks
    first. If you stop it or lose the connection, it continues where it stopped next time.
 4. It also downloads the English translation pack (about 30 MB). After that it works in airplane mode.
-5. Tap **Open audio lab**, choose the translation languages (English, Indonesian, both or neither), and
-   **Start recording**.
 
 > **In Russia:** the models come from Hugging Face, which is often blocked or slow there. If the download keeps
 > failing, turn on a VPN, tap **Retry**, and turn the VPN off once setup has finished. The app does not need the
 > internet after that.
 
-What the preview does not have yet: the Live and History screens, summaries, and copying text (all planned).
-Recordings are kept in the app's own folder.
+2.0 is a separate app from 1.0.1, so both can stay installed while you switch over. If you used a 2.0 preview,
+install 2.0 over it: your recordings stay, and History offers **Transcribe** for the ones the preview saved as
+audio only.
+
+**Optional: AI summaries.** Create a free API key in [Google AI Studio](https://aistudio.google.com/apikey), then in
+the app open **Settings → AI summaries**, paste it and tap **Save key**. The default model,
+`gemini-3.1-flash-lite`, is on the free tier. A Gemini app subscription (such as Gemini Pro) does not apply to API
+keys: Pro models through the API need billing turned on in the key's Google Cloud project.
+
+### Арислушай 1.0.1 (the earlier Kotlin app)
+
+Download `arislushai-1.0.1.apk` from the [1.0.1 release](https://github.com/Mhmdaris15/Arislushai/releases/tag/v1.0.1).
+It cannot download its own models; install them from a PC (below).
 
 ### Install the models for 1.0.1 (about 220 MB, once)
 
@@ -140,11 +142,17 @@ Without one, `assembleRelease` produces an unsigned APK.
 
 ## Using it
 
-1. **Live** tab: choose a speech model and the translation languages, then **Start recording**. Allow the microphone and notification permissions.
-2. Read captions as they appear. Scroll up to re-read; the feed stops following until you tap **↓ Live**.
-3. Press **✦ Summary** (once a key is saved) for a running summary of what has happened so far.
-4. **Stop recording.** If auto-summary is on and you saved a key, the recording is summarised and titled.
-5. **History** tab: open a recording, read it back, generate a summary for older ones, or delete it.
+1. **Live** tab: tap **Start recording** and allow the microphone and notifications. Pick English, Indonesian, both or
+   neither under **Translate into**.
+2. Captions appear under the recorder, newest at the bottom. Scroll up to re-read; tap **↓ Live** to jump back.
+   Long-press a caption to copy it. **Pause** stops listening without ending the recording.
+3. **✦ Summary** (once a key is saved) writes a running summary of what has been said so far.
+4. **Stop.** The recording is saved to History; with a key and automatic summaries on, it also gets a title and a
+   summary.
+5. **History** tab: recordings grouped by day. Open one to read it back, summarise it, **Copy all**, share it as text or
+   JSON, or delete it. A recording kept as audio only can be **transcribed** later, on the phone.
+6. **Settings**: translation languages, AI summaries, light or dark look, and **Speed test**, which replays a saved
+   recording to measure how fast this phone recognises speech.
 
 ## Privacy
 
