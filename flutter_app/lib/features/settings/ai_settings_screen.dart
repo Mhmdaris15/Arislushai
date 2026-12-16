@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/ai/ai_settings.dart';
+import '../../core/account/account.dart';
 import '../../core/ai/ai_client.dart';
+import '../../core/ai/server_client.dart';
 import '../../core/ai/summary_prompt.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -86,6 +88,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
         return 'NVIDIA lists ${list.length} chat models. Those marked Free Endpoint on build.nvidia.com cost nothing; '
             'big reasoning models write more slowly.';
       }(),
+      AiProvider.server => '',
     };
   });
 
@@ -160,7 +163,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   children: [
                     for (final p in AiProvider.values)
                       PillChip(
-                        label: ai.keyFor(p).isEmpty ? p.label : '${p.label}, key saved',
+                        label: switch (p) {
+                          AiProvider.server => ai.signedIn ? '${p.label}, signed in' : p.label,
+                          _ => ai.keyFor(p).isEmpty ? p.label : '${p.label}, key saved',
+                        },
                         selected: ai.provider == p,
                         onTap: () => _switchTo(p),
                       ),
@@ -174,130 +180,143 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   AiProvider.nvidia =>
                     'Open models such as Qwen, Kimi and GLM on NVIDIA\'s free endpoints, about 40 requests a minute. '
                         'Sign-up needs a phone number, and NVIDIA may also limit Russia: keep a VPN on the phone handy.',
+                  AiProvider.server =>
+                    "The app owner's server in Germany writes summaries with Gemini, using the owner's key: you need "
+                        'no key, only a Google sign-in. Your transcripts pass through that server; audio never leaves '
+                        'the phone. If the server is not reachable, a VPN on the phone helps.',
                 }, style: t.bodyMuted),
               ],
             ),
           ),
           const SizedBox(height: AppSpace.s16),
-          BentoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      ai.ready ? AppIcon.checkCircle.fill : AppIcon.key.regular,
-                      color: ai.ready ? c.offlineReady : c.ink,
-                      size: 22,
-                    ),
-                    const SizedBox(width: AppSpace.s8),
-                    Expanded(
-                      child: Text(
-                        ai.ready ? '${ai.provider.label} key saved' : 'Add your ${ai.provider.label} key',
-                        style: t.body.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.s8),
-                if (!ai.ready) ...[
-                  Text(switch (ai.provider) {
-                    AiProvider.gemini =>
-                      'Create a free key in Google AI Studio (sign in with your Google account, then Create API key) '
-                          'and paste it here. It is stored encrypted on this phone.',
-                    AiProvider.nvidia =>
-                      'Create a free key on build.nvidia.com (sign in or join the NVIDIA Developer Program, then '
-                          'Generate API Key; it starts with nvapi-) and paste it here. It is stored encrypted on this '
-                          'phone.',
-                  }, style: t.bodyMuted),
-                  const SizedBox(height: AppSpace.s16),
-                  PillChip(
-                    label: 'Open ${ai.provider.keySite}',
-                    leading: Icon(AppIcon.external.regular, size: 16),
-                    onTap: () => launchUrl(Uri.parse(ai.provider.keyPage), mode: LaunchMode.externalApplication),
-                  ),
-                  const SizedBox(height: AppSpace.s16),
-                  _KeyField(
-                    provider: ai.provider,
-                    controller: _key,
-                    visible: _showKey,
-                    onToggle: () => setState(() => _showKey = !_showKey),
-                  ),
-                  const SizedBox(height: AppSpace.s16),
-                  PillButton(label: _busy ? 'Checking the key' : 'Save key', onPressed: _busy ? null : _saveKey),
-                ] else
-                  Wrap(
-                    spacing: AppSpace.s8,
-                    runSpacing: AppSpace.s8,
-                    children: [
-                      PillChip(
-                        label: 'Test',
-                        leading: Icon(AppIcon.checkCircle.regular, size: 16),
-                        onTap: _busy ? null : _test,
-                      ),
-                      PillChip(label: 'Remove key', leading: Icon(AppIcon.trash.regular, size: 16), onTap: _removeKey),
-                    ],
-                  ),
-                if (_status.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.s16),
+          if (ai.provider.needsKey) ...[
+            BentoCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        _statusOk ? AppIcon.checkCircle.regular : AppIcon.warning.regular,
-                        size: 18,
-                        color: _statusOk ? c.offlineReady : c.recording,
+                        ai.ready ? AppIcon.checkCircle.fill : AppIcon.key.regular,
+                        color: ai.ready ? c.offlineReady : c.ink,
+                        size: 22,
                       ),
                       const SizedBox(width: AppSpace.s8),
-                      Expanded(child: Text(_status, style: t.bodyMuted)),
+                      Expanded(
+                        child: Text(
+                          ai.ready ? '${ai.provider.label} key saved' : 'Add your ${ai.provider.label} key',
+                          style: t.body.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
                     ],
                   ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.s16),
-          BentoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Model', style: t.body.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(ai.model, style: t.metricSmall),
-                const SizedBox(height: AppSpace.s16),
-                Wrap(
-                  spacing: AppSpace.s8,
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    if (ai.model != ai.provider.defaultModel)
-                      PillChip(label: 'Use the free default', onTap: () => n.setModel(ai.provider.defaultModel)),
+                  const SizedBox(height: AppSpace.s8),
+                  if (!ai.ready) ...[
+                    Text(switch (ai.provider) {
+                      AiProvider.gemini =>
+                        'Create a free key in Google AI Studio (sign in with your Google account, then Create API key) '
+                            'and paste it here. It is stored encrypted on this phone.',
+                      AiProvider.nvidia =>
+                        'Create a free key on build.nvidia.com (sign in or join the NVIDIA Developer Program, then '
+                            'Generate API Key; it starts with nvapi-) and paste it here. It is stored encrypted on this '
+                            'phone.',
+                      AiProvider.server => '',
+                    }, style: t.bodyMuted),
+                    const SizedBox(height: AppSpace.s16),
                     PillChip(
-                      label: _models == null ? 'Choose another model' : 'Refresh list',
-                      leading: Icon(AppIcon.list.regular, size: 16),
-                      onTap: ai.ready && !_busy ? _loadModels : null,
+                      label: 'Open ${ai.provider.keySite}',
+                      leading: Icon(AppIcon.external.regular, size: 16),
+                      onTap: () => launchUrl(Uri.parse(ai.provider.keyPage), mode: LaunchMode.externalApplication),
+                    ),
+                    const SizedBox(height: AppSpace.s16),
+                    _KeyField(
+                      provider: ai.provider,
+                      controller: _key,
+                      visible: _showKey,
+                      onToggle: () => setState(() => _showKey = !_showKey),
+                    ),
+                    const SizedBox(height: AppSpace.s16),
+                    PillButton(label: _busy ? 'Checking the key' : 'Save key', onPressed: _busy ? null : _saveKey),
+                  ] else
+                    Wrap(
+                      spacing: AppSpace.s8,
+                      runSpacing: AppSpace.s8,
+                      children: [
+                        PillChip(
+                          label: 'Test',
+                          leading: Icon(AppIcon.checkCircle.regular, size: 16),
+                          onTap: _busy ? null : _test,
+                        ),
+                        PillChip(
+                          label: 'Remove key',
+                          leading: Icon(AppIcon.trash.regular, size: 16),
+                          onTap: _removeKey,
+                        ),
+                      ],
+                    ),
+                  if (_status.isNotEmpty) ...[
+                    const SizedBox(height: AppSpace.s16),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          _statusOk ? AppIcon.checkCircle.regular : AppIcon.warning.regular,
+                          size: 18,
+                          color: _statusOk ? c.offlineReady : c.recording,
+                        ),
+                        const SizedBox(width: AppSpace.s8),
+                        Expanded(child: Text(_status, style: t.bodyMuted)),
+                      ],
                     ),
                   ],
-                ),
-                if (!ai.ready) ...[
-                  const SizedBox(height: AppSpace.s8),
-                  Text(
-                    'Save a key first: ${ai.provider.company} lists models only for a valid key.',
-                    style: t.bodyMuted,
-                  ),
                 ],
-                if (_models != null) ...[
+              ),
+            ),
+            const SizedBox(height: AppSpace.s16),
+            BentoCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Model', style: t.body.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(ai.model, style: t.metricSmall),
                   const SizedBox(height: AppSpace.s16),
                   Wrap(
                     spacing: AppSpace.s8,
                     runSpacing: AppSpace.s8,
                     children: [
-                      for (final m in _models!) PillChip(label: m, selected: m == ai.model, onTap: () => n.setModel(m)),
+                      if (ai.model != ai.provider.defaultModel)
+                        PillChip(label: 'Use the free default', onTap: () => n.setModel(ai.provider.defaultModel)),
+                      PillChip(
+                        label: _models == null ? 'Choose another model' : 'Refresh list',
+                        leading: Icon(AppIcon.list.regular, size: 16),
+                        onTap: ai.ready && !_busy ? _loadModels : null,
+                      ),
                     ],
                   ),
+                  if (!ai.ready) ...[
+                    const SizedBox(height: AppSpace.s8),
+                    Text(
+                      'Save a key first: ${ai.provider.company} lists models only for a valid key.',
+                      style: t.bodyMuted,
+                    ),
+                  ],
+                  if (_models != null) ...[
+                    const SizedBox(height: AppSpace.s16),
+                    Wrap(
+                      spacing: AppSpace.s8,
+                      runSpacing: AppSpace.s8,
+                      children: [
+                        for (final m in _models!)
+                          PillChip(label: m, selected: m == ai.model, onTap: () => n.setModel(m)),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
+          ] else
+            const _ServerCard(),
           const SizedBox(height: AppSpace.s16),
           BentoCard(
             child: Column(
@@ -338,6 +357,161 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Google sign-in for the owner's server, with today's usage and any notice the owner has set.
+class _ServerCard extends ConsumerStatefulWidget {
+  const _ServerCard();
+
+  @override
+  ConsumerState<_ServerCard> createState() => _ServerCardState();
+}
+
+class _ServerCardState extends ConsumerState<_ServerCard> {
+  bool _busy = false;
+  String _status = '';
+  bool _statusOk = false;
+  ServerUsage? _usage;
+  ServerConfig? _config;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  /// Usage and the owner's notice; quietly skipped when the server cannot be reached.
+  Future<void> _refresh() async {
+    final server = ref.read(serverClientProvider);
+    try {
+      final config = await server.config();
+      if (mounted) setState(() => _config = config);
+      if (ref.read(accountProvider).value != null) {
+        final usage = await server.me();
+        if (mounted) setState(() => _usage = usage);
+      }
+    } on AiException {
+      // Shown when the student taps Test or summarizes.
+    }
+  }
+
+  Future<void> _run(Future<String> Function() job) async {
+    setState(() {
+      _busy = true;
+      _status = '';
+    });
+    try {
+      _status = await job();
+      _statusOk = true;
+    } on AiException catch (e) {
+      _status = e.message;
+      _statusOk = false;
+    } catch (e) {
+      _status = e is StateError ? e.message : 'Sign-in failed: $e';
+      _statusOk = false;
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _signIn() => _run(() async {
+    final account = await ref.read(accountServiceProvider).signIn();
+    if (account == null) return 'Sign-in cancelled.';
+    await _refresh();
+    return 'Signed in. Server summaries are ready.';
+  });
+
+  Future<void> _test() => _run(() async {
+    final usage = await ref.read(serverClientProvider).me();
+    setState(() => _usage = usage);
+    return 'The server answered. Summaries work.';
+  });
+
+  Future<void> _signOut() async {
+    await ref.read(accountServiceProvider).signOut();
+    setState(() {
+      _usage = null;
+      _status = '';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    final c = context.colors;
+    final account = ref.watch(accountProvider).value;
+    final notice = _config?.notice ?? '';
+    return BentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                account != null ? AppIcon.checkCircle.fill : AppIcon.user.regular,
+                color: account != null ? c.offlineReady : c.ink,
+                size: 22,
+              ),
+              const SizedBox(width: AppSpace.s8),
+              Expanded(
+                child: Text(
+                  account != null ? 'Signed in as ${account.email}' : 'Sign in to use the server',
+                  style: t.body.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s8),
+          if (account == null) ...[
+            Text(
+              'Sign-in tells the server who is asking, so each person gets a fair share of summaries. Captions never '
+              'need an account.',
+              style: t.bodyMuted,
+            ),
+            const SizedBox(height: AppSpace.s16),
+            PillButton(label: _busy ? 'Signing in' : 'Sign in with Google', onPressed: _busy ? null : _signIn),
+          ] else ...[
+            if (_usage != null)
+              Text('${_usage!.usedToday} of ${_usage!.dailyLimit} summaries used today.', style: t.bodyMuted),
+            const SizedBox(height: AppSpace.s16),
+            Wrap(
+              spacing: AppSpace.s8,
+              runSpacing: AppSpace.s8,
+              children: [
+                PillChip(
+                  label: 'Test',
+                  leading: Icon(AppIcon.checkCircle.regular, size: 16),
+                  onTap: _busy ? null : _test,
+                ),
+                PillChip(label: 'Sign out', leading: Icon(AppIcon.signOut.regular, size: 16), onTap: _signOut),
+              ],
+            ),
+          ],
+          if (notice.isNotEmpty || _config?.serverSummaries == false) ...[
+            const SizedBox(height: AppSpace.s16),
+            Text(
+              notice.isNotEmpty ? notice : 'Server summaries are paused for now. Use your own key meanwhile.',
+              style: t.bodyMuted.copyWith(color: c.ink),
+            ),
+          ],
+          if (_status.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  _statusOk ? AppIcon.checkCircle.regular : AppIcon.warning.regular,
+                  size: 18,
+                  color: _statusOk ? c.offlineReady : c.recording,
+                ),
+                const SizedBox(width: AppSpace.s8),
+                Expanded(child: Text(_status, style: t.bodyMuted)),
+              ],
+            ),
+          ],
         ],
       ),
     );

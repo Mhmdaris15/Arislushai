@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import 'summary_prompt.dart';
+
 /// Where summaries are written. Each provider has its own key, model and key page; the app keeps both keys, so a
 /// student can switch when one is blocked or out of quota.
 enum AiProvider {
@@ -24,7 +26,20 @@ enum AiProvider {
     defaultModel: 'qwen/qwen4-35b-a3b',
     keySite: 'build.nvidia.com',
     keyPage: 'https://build.nvidia.com/settings/api-keys',
+  ),
+
+  /// The app owner's relay (VPS in Germany): no key, needs Google sign-in. The server holds the key and the prompt,
+  /// so students need only a connection that reaches it.
+  server(
+    label: 'Arislushai server',
+    company: 'the Arislushai server',
+    defaultModel: 'gemini-3.1-flash-lite',
+    keySite: '',
+    keyPage: '',
   );
+
+  /// Whether the student brings their own key; the server needs a Google sign-in instead.
+  bool get needsKey => this != AiProvider.server;
 
   const AiProvider({
     required this.label,
@@ -57,7 +72,7 @@ class AiException implements Exception {
 
 /// One way to have a transcript summarized. PRIVACY: implementations send only transcript text, keep the key out of
 /// URLs and never log it.
-abstract interface class AiClient {
+abstract class AiClient {
   Future<String> generate({
     required String apiKey,
     required String model,
@@ -70,6 +85,21 @@ abstract interface class AiClient {
 
   /// A one-word round trip: proves the key and the model work.
   Future<void> test({required String apiKey, required String model});
+
+  /// The model's reply to a summary request ([parseSummary] reads it). Key-based providers build the prompt here;
+  /// the relay server builds it itself.
+  Future<String> summarize({
+    required String apiKey,
+    required String model,
+    required String transcript,
+    required String? previous,
+    required String language,
+  }) => generate(
+    apiKey: apiKey,
+    model: model,
+    system: summarySystemPrompt(language),
+    user: summaryRequest(transcript: transcript, previous: previous),
+  );
 }
 
 /// Runs [once] up to 3 times, retrying only overload and rate limits (429, 5xx), which usually clear in seconds. A bad

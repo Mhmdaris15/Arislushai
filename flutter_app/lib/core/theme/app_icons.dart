@@ -147,4 +147,16 @@ abstract final class AppIcon {
     regular: IconData(0xe23a, fontFamily: 'PhosphorRegular'),
     fill: IconData(0xe23a, fontFamily: 'PhosphorFill'),
   );
+  static const IconPair user = (
+    regular: IconData(0xe4c2, fontFamily: 'PhosphorRegular'),
+    fill: IconData(0xe4c2, fontFamily: 'PhosphorFill'),
+  );
+  static const IconPair signOut = (
+    regular: IconData(0xe42a, fontFamily: 'PhosphorRegular'),
+    fill: IconData(0xe42a, fontFamily: 'PhosphorFill'),
+  );
+  static const IconPair chatText = (
+    regular: IconData(0xe17a, fontFamily: 'PhosphorRegular'),
+    fill: IconData(0xe17a, fontFamily: 'PhosphorFill'),
+  );
 }

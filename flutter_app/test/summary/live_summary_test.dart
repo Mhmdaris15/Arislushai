@@ -42,7 +42,7 @@ class _NvidiaChosen extends AiSettingsNotifier {
 }
 
 /// Answers every request with [answer], or fails if it is used at all.
-class _Fixed implements AiClient {
+class _Fixed extends AiClient {
   _Fixed([this.answer]);
   final String? answer;
   final keys = <String>[];
