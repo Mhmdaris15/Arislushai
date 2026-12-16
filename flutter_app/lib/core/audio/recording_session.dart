@@ -117,12 +117,14 @@ class RecordingSession {
   }
 
   /// Feeds a saved recording through chunking and recognition instead of the microphone, at the pace of the
-  /// audio or as fast as possible. Nothing new is saved. [replayResult] reports the speed when it ends.
-  Future<void> startReplay(File wav, {bool realTime = true}) async {
+  /// audio or as fast as possible. [replayResult] reports the speed when it ends. With [saveTo], the captions become
+  /// that recording's transcript (replacing any partial one); otherwise nothing is saved.
+  Future<void> startReplay(File wav, {bool realTime = true, Directory? saveTo}) async {
     final files = await filesDir();
     sessionDir = null;
     replayResult.value = '';
     await _prepare(files);
+    if (saveTo != null) _log = CaptionLog(saveTo, fresh: true);
     await _asrLoading; // measure recognition, not model loading
     await _background.start(); // the same CPU priority as a real recording, locked or not
     replaying.value = true;

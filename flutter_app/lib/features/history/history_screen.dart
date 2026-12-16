@@ -24,12 +24,15 @@ class HistoryScreen extends ConsumerWidget {
     return ValueListenableBuilder(
       valueListenable: session.recorder.status,
       builder: (context, status, _) {
-        final recordingId = status == RecorderStatus.idle ? null : session.sessionDir?.uri.pathSegments.where((s) => s.isNotEmpty).last;
+        final recordingId = status == RecorderStatus.idle
+            ? null
+            : session.sessionDir?.uri.pathSegments.where((s) => s.isNotEmpty).last;
         return switch (history) {
           AsyncData(:final value) when value.isEmpty => EmptyState(
             illustration: 'books',
             title: 'No recordings yet',
-            body: 'Every lecture you record is saved here with its transcript and translations, ready to read again, '
+            body:
+                'Every lecture you record is saved here with its transcript and translations, ready to read again, '
                 'copy or share.',
             action: _TextButton(label: 'Go to Live', onTap: onRecord),
           ),
@@ -93,7 +96,13 @@ class _SessionCard extends StatelessWidget {
     final t = context.type;
     final c = context.colors;
     final time = formatDateTime(info.startedAt).split(', ').last;
-    final heading = info.title ?? (info.preview.isEmpty ? 'Recording without speech' : _firstWords(info.preview));
+    final heading =
+        info.title ??
+        (!info.transcribed
+            ? 'Not transcribed yet'
+            : info.preview.isEmpty
+            ? 'No speech recognised'
+            : _firstWords(info.preview));
     final sub = recordingNow ? 'Recording now' : '${formatLength(info.durationSec)}, started $time';
     return BentoCard(
       onTap: onTap,
@@ -105,7 +114,12 @@ class _SessionCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(heading, style: t.body.copyWith(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  heading,
+                  style: t.body.copyWith(fontWeight: FontWeight.w700),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               const SizedBox(width: AppSpace.s8),
               Icon(AppIcon.caretRight.regular, size: 20, color: c.inkMuted),
@@ -115,7 +129,11 @@ class _SessionCard extends StatelessWidget {
           Row(
             children: [
               if (recordingNow) ...[
-                Container(width: 8, height: 8, decoration: BoxDecoration(color: c.recording, shape: BoxShape.circle)),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(color: c.recording, shape: BoxShape.circle),
+                ),
                 const SizedBox(width: 6),
               ],
               Text(sub, style: t.bodyMuted),

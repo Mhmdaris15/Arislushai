@@ -24,6 +24,7 @@ class SessionInfo {
     required this.captionCount,
     required this.preview,
     this.title,
+    this.transcribed = true,
   });
 
   /// The folder name, `yyyyMMdd-HHmmss` of the start.
@@ -35,6 +36,9 @@ class SessionInfo {
   /// The first words said, for a recording without an AI title.
   final String preview;
   final String? title;
+
+  /// False for audio saved by the 2.0 preview, which kept no transcript; such a recording can be transcribed later.
+  final bool transcribed;
 }
 
 /// A whole recording: its info, every caption, and its summary if one was made.
@@ -52,7 +56,9 @@ class SessionDetail {
 /// Appends captions to `captions.jsonl` as they arrive, one line each, so a killed app loses at most the caption being
 /// written. Translations arrive later and are appended as their own lines, merged on load.
 class CaptionLog {
-  CaptionLog(Directory sessionDir) : _sink = File('${sessionDir.path}/captions.jsonl').openWrite(mode: FileMode.append);
+  /// [fresh] starts the file over, for transcribing a recording again after an interrupted attempt.
+  CaptionLog(Directory sessionDir, {bool fresh = false})
+    : _sink = File('${sessionDir.path}/captions.jsonl').openWrite(mode: fresh ? FileMode.write : FileMode.append);
 
   final IOSink _sink;
   var _closed = false;
@@ -155,6 +161,7 @@ class SessionStore {
         captionCount: captions.length,
         preview: captions.map((c) => c.ru).take(6).join(' '),
         title: title == null || title.isEmpty ? null : title,
+        transcribed: log.existsSync(),
       ),
       captions: captions,
       summary: meta['summary'] as String?,

@@ -44,9 +44,8 @@ void main() {
 
   test('a half-written last line (app killed) is skipped, earlier captions survive', () async {
     final dir = session('20261216-100000');
-    File('${dir.path}/captions.jsonl').writeAsStringSync(
-      '${jsonEncode({'i': 0, 's': 0, 'l': 3000, 'ru': 'один'})}\n{"i":1,"s":30',
-    );
+    File('${dir.path}/captions.jsonl')
+        .writeAsStringSync('${jsonEncode({'i': 0, 's': 0, 'l': 3000, 'ru': 'один'})}\n{"i":1,"s":30');
     final d = await store.load('20261216-100000');
     expect(d.captions.single.ru, 'один');
   });
@@ -66,6 +65,28 @@ void main() {
     expect(list.first.captionCount, 1);
     expect(list.first.preview, 'сегодня мы поговорим о романе');
     expect(list.first.title, isNull);
+  });
+
+  test('audio saved by an earlier version, without a transcript, is told apart from silence', () async {
+    final old = session('20261215-090000');
+    final silent = session('20261216-110000');
+    writeWav(File('${old.path}/audio.wav'), 60);
+    writeWav(File('${silent.path}/audio.wav'), 5);
+    await CaptionLog(silent).close(); // recorded with 2.0, nothing was said
+
+    final byId = {for (final s in await store.list()) s.id: s};
+    expect(byId['20261215-090000']!.transcribed, isFalse);
+    expect(byId['20261216-110000']!.transcribed, isTrue);
+    expect(byId['20261216-110000']!.captionCount, 0);
+  });
+
+  test('a new transcript replaces an interrupted one instead of adding to it', () async {
+    final d = session('20261215-090000');
+    final first = CaptionLog(d)..addCaption(cap(0, 'обрыв'));
+    await first.close();
+    final again = CaptionLog(d, fresh: true)..addCaption(cap(0, 'целиком'));
+    await again.close();
+    expect((await store.load('20261215-090000')).captions.map((c) => c.ru), ['целиком']);
   });
 
   test('folders that are not recordings are ignored', () async {
