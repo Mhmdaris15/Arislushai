@@ -66,6 +66,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   }
 
   Future<void> _delete(SessionDetail d) async {
+    // The recorder is still writing into this folder.
+    final live = ref.read(recordingSessionProvider).sessionDir;
+    if (live != null && live.uri.pathSegments.where((s) => s.isNotEmpty).last == d.info.id) {
+      showToast(context, 'Stop the recording before deleting it.');
+      return;
+    }
     final ok = await confirm(
       context,
       title: 'Delete this recording?',

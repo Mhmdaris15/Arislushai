@@ -41,11 +41,19 @@ class LiveSummaryNotifier extends Notifier<LiveSummaryState> {
   @override
   LiveSummaryState build() => const LiveSummaryState();
 
+  /// The request being written now, so a stop can wait for it instead of being skipped.
+  Future<void>? _inFlight;
+
   void reset() => state = const LiveSummaryState();
 
   /// Summarizes what has been said so far, sending only the captions the current summary does not cover yet.
-  Future<void> summarizeNow(List<Caption> captions) async {
-    if (state.running) return;
+  Future<void> summarizeNow(List<Caption> captions) {
+    final busy = _inFlight;
+    if (busy != null) return busy;
+    return _inFlight = _summarize(captions).whenComplete(() => _inFlight = null);
+  }
+
+  Future<void> _summarize(List<Caption> captions) async {
     final ai = await ref.read(aiSettingsProvider.future);
     if (!ai.ready) {
       state = state.copyWith(error: 'Add your Gemini API key in Settings, AI summaries, to summarize.');
@@ -75,6 +83,8 @@ class LiveSummaryNotifier extends Notifier<LiveSummaryState> {
   /// History shows its title.
   Future<void> finishRecording(String sessionId, List<Caption> captions) async {
     final ai = await ref.read(aiSettingsProvider.future);
+    // A summary tapped just before Stop covers only part of the recording: let it finish, then update it.
+    await _inFlight;
     if (ai.ready && ai.autoSummary) await summarizeNow(captions);
     if (state.text.isEmpty) return;
     final store = await ref.read(sessionStoreProvider.future);
