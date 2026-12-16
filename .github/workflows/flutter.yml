@@ -51,6 +51,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Gradle's own downloads come from Maven Central, which rate-limits shared runners (429); cache them.
+          cache: gradle
+          cache-dependency-path: |
+            flutter_app/android/*.gradle*
+            flutter_app/android/app/*.gradle*
+            flutter_app/android/gradle/wrapper/gradle-wrapper.properties
 
       - uses: subosito/flutter-action@v2
         with:
@@ -63,7 +69,14 @@ jobs:
       # The release key never leaves the owner's laptop, so this build is signed with a throwaway debug key: fine for
       # testing, but it cannot update an install of the published APK.
       - name: Build arm64 APK
-        run: flutter build apk --release --target-platform android-arm64
+        # Retried because a 429 from Maven Central fails the build without anything being wrong with the code.
+        run: |
+          for try in 1 2 3; do
+            flutter build apk --release --target-platform android-arm64 && exit 0
+            echo "Build attempt $try failed; retrying in $((try * 30)) s"
+            sleep $((try * 30))
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v7
         with:
