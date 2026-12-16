@@ -1,5 +1,4 @@
 import 'package:arislushai/core/ai/ai_client.dart';
-import 'package:arislushai/core/ai/ai_settings.dart';
 import 'package:arislushai/core/theme/app_theme.dart';
 import 'package:arislushai/core/theme/theme_mode.dart';
 import 'package:arislushai/features/settings/ai_settings_screen.dart';
