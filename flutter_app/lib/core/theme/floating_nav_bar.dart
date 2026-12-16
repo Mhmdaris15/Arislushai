@@ -16,12 +16,11 @@ class NavDestination {
   final IconData activeIcon;
 }
 
-/// The four primary tabs.
+/// The three primary tabs. AI setup and the speed test live under Settings.
 final kMainDestinations = <NavDestination>[
   NavDestination(label: 'Live', icon: AppIcon.microphone.regular, activeIcon: AppIcon.microphone.fill),
   NavDestination(label: 'History', icon: AppIcon.history.regular, activeIcon: AppIcon.history.fill),
-  NavDestination(label: 'AI', icon: AppIcon.sparkle.regular, activeIcon: AppIcon.sparkle.fill),
-  NavDestination(label: 'Lab', icon: AppIcon.flask.regular, activeIcon: AppIcon.flask.fill),
+  NavDestination(label: 'Settings', icon: AppIcon.gear.regular, activeIcon: AppIcon.gear.fill),
 ];
 
 /// Floating `#141416` capsule. The active tab is a white circle with a filled

@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../asr/asr_worker.dart';
 import '../asr/gigaam_engine.dart';
+import '../history/session_store.dart';
 import '../models/model_catalog.dart';
 import '../models/model_downloader.dart';
 import '../translation/translation_service.dart';
@@ -72,6 +73,12 @@ class RecordingSession {
   final replayResult = ValueNotifier<String>('');
 
   Directory? sessionDir;
+
+  /// Where a recording's captions are written as they arrive; null during a replay.
+  CaptionLog? _log;
+
+  /// The recording that just ended, for "saved to History".
+  final lastSaved = ValueNotifier<String?>(null);
   ChunkerWorker? _worker;
   AsrWorker? _asr;
   Future<void>? _asrLoading;
@@ -96,6 +103,8 @@ class RecordingSession {
     final dir = Directory('${files.path}/sessions/${_timestamp(DateTime.now())}');
     sessionDir = dir;
     await _prepare(files);
+    dir.createSync(recursive: true);
+    _log = CaptionLog(dir);
 
     _subs.add(recorder.samples.listen((s) => _worker?.feed(s)));
     await _background.start();
@@ -223,11 +232,13 @@ class RecordingSession {
   void _addCaption(Caption c) {
     captions.value = [...captions.value, c];
     lastDecodeMs.value = c.decodeMs;
+    if (c.text.isNotEmpty) _log?.addCaption(c);
     final tr = translation;
     if (tr == null || c.text.isEmpty) return;
     late final Future<void> job;
     job = tr.translateAll(c.text).then((t) {
       if (t.isNotEmpty) {
+        _log?.addTranslations(c.index, t);
         captions.value = [for (final x in captions.value) x.index == c.index ? x.withTranslations(t) : x];
       }
     }).whenComplete(() => _translating.remove(job));
@@ -264,6 +275,8 @@ class RecordingSession {
     final file = await recorder.stop();
     await _finishPipeline();
     await _teardown();
+    final dir = sessionDir;
+    if (dir != null) lastSaved.value = dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
     return file;
   }
 
@@ -277,6 +290,9 @@ class RecordingSession {
     tentativeTranslations.value = const {};
     // The last captions' translations, so the saved session is complete.
     await Future.wait(List.of(_translating));
+    final log = _log;
+    _log = null;
+    await log?.close();
   }
 
   Future<void> _teardown() async {
@@ -292,6 +308,9 @@ class RecordingSession {
     _waitingForAsr.clear();
     _replay = null;
     _replayDone = null;
+    final log = _log;
+    _log = null;
+    await log?.close();
     await _background.stop();
   }
 
@@ -309,6 +328,7 @@ class RecordingSession {
     maxQueueDepth.dispose();
     replaying.dispose();
     replayResult.dispose();
+    lastSaved.dispose();
   }
 }
 

@@ -121,8 +121,8 @@ void main() {
       await tester.pumpWidget(
         _host(Center(child: FloatingNavBar(currentIndex: 0, onChanged: (i) => picked = i))),
       );
-      await tester.tap(find.bySemanticsLabel('Lab'));
-      expect(picked, 3);
+      await tester.tap(find.bySemanticsLabel('Settings'));
+      expect(picked, 2);
     });
 
     testWidgets('BentoCard with onTap is a button', (tester) async {

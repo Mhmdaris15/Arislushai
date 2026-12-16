@@ -41,6 +41,10 @@ dependencies:
   crypto: ^3.0.8
   connectivity_plus: ^7.3.2
   google_mlkit_translation: ^1.0.3
+  http: ^1.7.0
+  flutter_secure_storage: ^11.2.0
+  share_plus: ^13.3.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -62,6 +66,9 @@ flutter:
 
   # Fonts are bundled: the app is offline-first, so nothing is fetched at runtime.
   # Plus Jakarta Sans has no Cyrillic glyphs; Manrope (Cyrillic, same geometric feel) is the fallback.
+  assets:
+    - assets/illustrations/
+
   fonts:
     - family: PlusJakartaSans
       fonts:
