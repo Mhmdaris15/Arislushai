@@ -88,7 +88,7 @@ The model comparison behind the default choice is in [MODELS.md](MODELS.md).
 1. From the [latest release](https://github.com/Mhmdaris15/Arislushai/releases/latest), download
    **`arislushai-2.0.0-arm64.apk`** (about 65 MB; fits almost every phone from the last eight years). If Android says
    the app is not compatible, use `arislushai-2.0.0-armeabi-v7a.apk` (older 32-bit phones) or the universal APK
-   (175 MB, works everywhere).
+   (180 MB, works everywhere).
 2. Allow installing from your browser or file manager, install it, and open it.
 3. It downloads its speech models by itself (**232 MB, once**: about a minute on good Wi-Fi). On mobile data it asks
    first. If you stop it or lose the connection, it continues where it stopped next time.
@@ -99,7 +99,8 @@ The model comparison behind the default choice is in [MODELS.md](MODELS.md).
 > internet after that.
 
 2.0 is a separate app from 1.0.1, so both can stay installed while you switch over. If you used a 2.0 preview,
-install 2.0 over it: your recordings stay.
+install 2.0 over it: your recordings stay, and History offers **Transcribe** for the ones the preview saved as
+audio only.
 
 **Optional: AI summaries.** Create a free API key in [Google AI Studio](https://aistudio.google.com/apikey), then in
 the app open **Settings → AI summaries**, paste it and tap **Save key**. The default model,
@@ -149,7 +150,7 @@ Without one, `assembleRelease` produces an unsigned APK.
 4. **Stop.** The recording is saved to History; with a key and automatic summaries on, it also gets a title and a
    summary.
 5. **History** tab: recordings grouped by day. Open one to read it back, summarise it, **Copy all**, share it as text or
-   JSON, or delete it.
+   JSON, or delete it. A recording kept as audio only can be **transcribed** later, on the phone.
 6. **Settings**: translation languages, AI summaries, light or dark look, and **Speed test**, which replays a saved
    recording to measure how fast this phone recognises speech.
 
