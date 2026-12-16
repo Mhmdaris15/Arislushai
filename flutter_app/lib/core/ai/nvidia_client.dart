@@ -6,7 +6,7 @@ import 'ai_client.dart';
 
 /// NVIDIA's hosted models (build.nvidia.com) through their OpenAI-compatible API. The key travels as a bearer token,
 /// never in a URL.
-class NvidiaClient implements AiClient {
+class NvidiaClient extends AiClient {
   NvidiaClient({http.Client? client, this.backoff = const Duration(seconds: 2)}) : _http = client ?? http.Client();
 
   final http.Client _http;

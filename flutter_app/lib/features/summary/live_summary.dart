@@ -73,11 +73,12 @@ class LiveSummaryNotifier extends Notifier<LiveSummaryState> {
     try {
       final reply = await ref
           .read(aiClientOf(ai.provider))
-          .generate(
+          .summarize(
             apiKey: ai.apiKey,
             model: ai.model,
-            system: summarySystemPrompt(ai.language),
-            user: summaryRequest(transcript: said.skip(state.covered).join('\n'), previous: state.text),
+            transcript: said.skip(state.covered).join('\n'),
+            previous: state.text,
+            language: ai.language,
           );
       final s = parseSummary(reply);
       state = LiveSummaryState(title: s.title, text: s.text, covered: said.length);
@@ -110,14 +111,12 @@ Future<void> summarizeSaved(WidgetRef ref, SessionDetail d) async {
   final fresh = d.summary == null || d.summaryCovers <= 0 || d.summaryCovers > said.length;
   final reply = await ref
       .read(aiClientOf(ai.provider))
-      .generate(
+      .summarize(
         apiKey: ai.apiKey,
         model: ai.model,
-        system: summarySystemPrompt(ai.language),
-        user: summaryRequest(
-          transcript: said.skip(fresh ? 0 : d.summaryCovers).join('\n'),
-          previous: fresh ? null : d.summary,
-        ),
+        transcript: said.skip(fresh ? 0 : d.summaryCovers).join('\n'),
+        previous: fresh ? null : d.summary,
+        language: ai.language,
       );
   final s = parseSummary(reply);
   final store = await ref.read(sessionStoreProvider.future);

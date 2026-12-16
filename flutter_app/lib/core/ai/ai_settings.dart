@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../account/account.dart';
 import '../theme/theme_mode.dart' show sharedPreferencesProvider;
 import 'ai_client.dart';
 import 'gemini_client.dart';
@@ -13,6 +14,7 @@ class AiSettings {
     this.models = const {},
     this.language = 'English',
     this.autoSummary = true,
+    this.signedIn = false,
   });
 
   /// Who writes summaries now.
@@ -28,13 +30,16 @@ class AiSettings {
   /// Summarize and title each recording when it stops.
   final bool autoSummary;
 
+  /// Whether a Google account is signed in; the server provider needs one instead of a key.
+  final bool signedIn;
+
   String keyFor(AiProvider p) => keys[p] ?? '';
   String modelFor(AiProvider p) => models[p] ?? p.defaultModel;
 
   String get apiKey => keyFor(provider);
   String get model => modelFor(provider);
 
-  bool get ready => apiKey.isNotEmpty && model.isNotEmpty;
+  bool get ready => provider.needsKey ? apiKey.isNotEmpty && model.isNotEmpty : signedIn;
 
   AiSettings copyWith({
     AiProvider? provider,
@@ -42,12 +47,14 @@ class AiSettings {
     Map<AiProvider, String>? models,
     String? language,
     bool? autoSummary,
+    bool? signedIn,
   }) => AiSettings(
     provider: provider ?? this.provider,
     keys: keys ?? this.keys,
     models: models ?? this.models,
     language: language ?? this.language,
     autoSummary: autoSummary ?? this.autoSummary,
+    signedIn: signedIn ?? this.signedIn,
   );
 }
 
@@ -58,6 +65,7 @@ final nvidiaClientProvider = Provider<AiClient>((ref) => NvidiaClient());
 Provider<AiClient> aiClientOf(AiProvider p) => switch (p) {
   AiProvider.gemini => geminiClientProvider,
   AiProvider.nvidia => nvidiaClientProvider,
+  AiProvider.server => serverClientProvider,
 };
 
 /// Keys live in Android's encrypted storage; the other choices in ordinary preferences. Gemini keeps the names 2.0.0
@@ -72,10 +80,11 @@ class AiSettingsNotifier extends AsyncNotifier<AiSettings> {
 
   @override
   Future<AiSettings> build() async {
+    final signedIn = ref.watch(accountProvider).value != null;
     final p = ref.read(sharedPreferencesProvider);
     final keys = <AiProvider, String>{};
     final models = <AiProvider, String>{};
-    for (final provider in AiProvider.values) {
+    for (final provider in AiProvider.values.where((p) => p.needsKey)) {
       final k = await _secure.read(key: _keyName(provider));
       if (k != null && k.isNotEmpty) keys[provider] = k;
       final m = p.getString(_modelPref(provider));
@@ -87,6 +96,7 @@ class AiSettingsNotifier extends AsyncNotifier<AiSettings> {
       models: models,
       language: p.getString('ai_language') ?? 'English',
       autoSummary: p.getBool('ai_auto_summary') ?? true,
+      signedIn: signedIn,
     );
   }
 

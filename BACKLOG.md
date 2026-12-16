@@ -74,11 +74,14 @@ Last updated: 2026-12-16.
 
 ## Owner's server and production tooling (owner request, 2026-12-16)
 
-- [ ] **Relay server on the owner's VPS (Hostinger, Germany).** Phones send transcript text to the owner's server,
+- [x] **Relay server on the owner's VPS (Hostinger, Germany).** Done in 2.1: `server/`, Google sign-in, 60
+      summaries per account a day, 900 for everyone, a privacy note in the README. First request: Phones send transcript text to the owner's server,
       which calls Gemini (or NVIDIA) with a key stored on the server. Students then need any VPN that reaches the
       server, not one that gets past Google's block, and no key of their own. Open questions: who may use it (sign-in,
       quotas, abuse), what it costs the owner, and that lecture transcripts now pass through the owner's server
       (needs a privacy note in the app).
-- [ ] **Sign-in, crash reports, analytics and in-app feedback** (Firebase: Auth, Crashlytics, Analytics,
+- [x] **Sign-in, crash reports, analytics and in-app feedback** Done in 2.1: sign-in gates only the server option,
+      sharing is on by default with a switch in Settings, feedback goes to the owner's server. Still open: whether
+      Firebase is reachable from Russia without a VPN (the app keeps working if it is not). First request: (Firebase: Auth, Crashlytics, Analytics,
       Performance). Open questions: whether sign-in gates the whole app or only online features (captions work
       offline today), whether Firebase is reachable from Russia without a VPN, and consent for analytics.

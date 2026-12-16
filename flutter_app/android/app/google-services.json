@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "656814844499",
+    "project_id": "arislushai-app",
+    "storage_bucket": "arislushai-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:656814844499:android:0670106c30c84313e4f4a6",
+        "android_client_info": {
+          "package_name": "app.arislushai.arislushai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "656814844499-bb2pavlndv9s37j9d933v892qs6dg66f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.arislushai.arislushai",
+            "certificate_hash": "930157af99505b209bc4cf677dcc186e31b53de7"
+          }
+        },
+        {
+          "client_id": "656814844499-hn7lp8qmqb8ntvjdu3rsjsjta99p0o9t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.arislushai.arislushai",
+            "certificate_hash": "da272a725935cf531d4d5c35e0f499744431e83b"
+          }
+        },
+        {
+          "client_id": "656814844499-kccmt279s6uija2t7liah6hgd3kht3pr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWfRP1vD54o_A564GNktRpiAk6qk2Spps"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "656814844499-kccmt279s6uija2t7liah6hgd3kht3pr.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

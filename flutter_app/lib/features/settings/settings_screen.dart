@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/ai/ai_settings.dart';
 import '../../core/audio/recording_session.dart';
 import '../../core/settings/translation_targets.dart';
+import '../../core/telemetry/telemetry.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/bento_card.dart';
@@ -14,6 +15,7 @@ import '../../core/theme/pill_chip.dart';
 import '../../core/theme/theme_mode.dart';
 import '../lab/audio_lab_screen.dart';
 import 'ai_settings_screen.dart';
+import 'feedback_screen.dart';
 
 const kAppVersion = '2.1.0';
 
@@ -39,6 +41,7 @@ class SettingsScreen extends ConsumerWidget {
     final ai = ref.watch(aiSettingsProvider).value;
     final mode = ref.watch(themeModeProvider);
     final size = ref.watch(_recordingsSizeProvider).value;
+    final shareDiagnostics = ref.watch(telemetryConsentProvider);
 
     return ListView(
       padding: const EdgeInsets.only(top: AppSpace.s24, bottom: 120),
@@ -101,6 +104,36 @@ class SettingsScreen extends ConsumerWidget {
           title: 'Speed test',
           body: 'Replay a saved recording to see how fast this phone recognises speech.',
           onTap: () => Navigator.of(context).push(fadeRoute((_) => const AudioLabScreen())),
+        ),
+        const SizedBox(height: AppSpace.s16),
+        _LinkCard(
+          illustration: 'speech_balloon',
+          title: 'Send feedback',
+          body: 'Tell the owner what works, what breaks, or what you need in class.',
+          onTap: () => Navigator.of(context).push(fadeRoute((_) => const FeedbackScreen())),
+        ),
+        const SizedBox(height: AppSpace.s16),
+        _Section(
+          title: 'Crash reports and usage',
+          body:
+              'Helps the app\'s owner fix crashes and slow spots: crash details, which screens are used, and how fast '
+              'the app starts, with the phone model and Android version. Never audio, transcripts or summaries.',
+          child: Wrap(
+            spacing: AppSpace.s8,
+            runSpacing: AppSpace.s8,
+            children: [
+              PillChip(
+                label: 'Share',
+                selected: shareDiagnostics,
+                onTap: () => ref.read(telemetryConsentProvider.notifier).set(true),
+              ),
+              PillChip(
+                label: "Don't share",
+                selected: !shareDiagnostics,
+                onTap: () => ref.read(telemetryConsentProvider.notifier).set(false),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpace.s16),
         _Section(

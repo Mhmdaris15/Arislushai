@@ -1,0 +1,28 @@
+# Runs on the owner's VPS beside Coolify. Traefik (coolify-proxy) routes the hostname to this container and gets a
+# Let's Encrypt certificate, the same way n8n is routed. Keys and settings come from .env next to this file.
+services:
+  arislushai-api:
+    build: .
+    container_name: arislushai-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/arislushai.db
+    volumes:
+      - ./data:/data
+    networks: [coolify]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: coolify
+      traefik.http.routers.arislushai-http.entrypoints: http
+      traefik.http.routers.arislushai-http.rule: Host(`${API_HOST}`)
+      traefik.http.routers.arislushai-http.middlewares: redirect-to-https@file
+      traefik.http.routers.arislushai.entrypoints: https
+      traefik.http.routers.arislushai.rule: Host(`${API_HOST}`)
+      traefik.http.routers.arislushai.tls: "true"
+      traefik.http.routers.arislushai.tls.certresolver: letsencrypt
+      traefik.http.services.arislushai.loadbalancer.server.port: "8080"
+
+networks:
+  coolify:
+    external: true

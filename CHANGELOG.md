@@ -3,6 +3,24 @@
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-16
+
+### Added
+- **Arislushai server** as a summary provider: sign in with Google and get summaries without a key of your own,
+  60 a day per account. The server runs on the owner's VPS in Germany and calls Gemini with a key kept on the server.
+- NVIDIA (build.nvidia.com) as a second provider with your own key.
+- **Send feedback** in Settings.
+- Crash reports, usage and performance through Firebase, on by default with a switch in Settings. Never audio,
+  transcripts or summaries. Builds for testing send nothing.
+
+### Verified
+- Google sign-in and a server summary on a Galaxy A54.
+
+## [2.0.0] - 2026-12-16
+
+The Flutter rewrite: Live, History and Settings tabs, models downloaded inside the app, history with sharing and
+transcription of audio-only recordings. See the [2.0.0 release notes](https://github.com/Mhmdaris15/Arislushai/releases/tag/v2.0.0).
+
 ## [1.0.1] - 2026-11-03
 
 ### Changed

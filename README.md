@@ -34,7 +34,8 @@ Indonesian**, all on the phone. Audio and transcripts never leave the device unl
 - **Tentative captions.** Dimmed italic text and translation appear for speech still in progress and are replaced by the final caption when the chunk ends.
 - **Endless feed.** Scroll back through the whole lecture while it keeps recording; a **↓ Live** button jumps back.
 - **History.** Every recording is saved as it happens (a crash loses nothing), shown as an expandable section with its own title and summary. Deleting a recording removes its audio, transcript and summary.
-- **Optional AI summaries and titles.** Enter your own free Gemini or NVIDIA key (2.1; 1.0.1 takes Gemini or OpenRouter). If Google blocks your country, the phone itself needs a VPN, or try NVIDIA; press **✦ Summary** at any time, or let the app summarise when a recording ends. Off until you add a key.
+- **Optional AI summaries and titles.** Sign in with Google and use the Arislushai server (2.1), or enter your own free Gemini or NVIDIA key (1.0.1 takes Gemini or OpenRouter). The server calls Gemini for you, so from Russia any VPN that reaches it is enough. Press **✦ Summary** at any time, or let the app summarise when a recording ends. Off until you choose a provider.
+- **Send feedback** from Settings, and optionally share crash reports and usage (on by default, one switch in Settings; never audio or transcripts).
 - **Works with the screen locked.** A foreground microphone service plus captions shown over the lock screen keep the app running at full speed.
 - **Built-in benchmarks.** Replay a WAV file and get a report of speed, delay, memory, battery and heat.
 
@@ -49,7 +50,7 @@ flowchart LR
     ASR --> MT["ML Kit<br/>RU → EN / ID"]
     MT --> UI["Live feed"]
     ASR --> Hist[("results.jsonl<br/>per recording")]
-    Hist -. "opt-in, text only" .-> LLM["Gemini / NVIDIA<br/>summary + title"]
+    Hist -. "opt-in, text only" .-> LLM["Arislushai server, Gemini<br/>or NVIDIA: summary + title"]
 ```
 
 Audio is written to disk before any recognition, so a slow phone creates a visible queue instead of lost audio.
@@ -102,8 +103,11 @@ The model comparison behind the default choice is in [MODELS.md](MODELS.md).
 install 2.0 over it: your recordings stay, and History offers **Transcribe** for the ones the preview saved as
 audio only.
 
-**Optional: AI summaries.** Create a free API key in [Google AI Studio](https://aistudio.google.com/apikey), then in
-the app open **Settings → AI summaries**, paste it and tap **Save key**. The default model,
+**Optional: AI summaries.** The simplest way: open **Settings → AI summaries**, choose **Arislushai server** and
+tap **Sign in with Google**. Each account gets 60 summaries a day. From Russia, turn on a VPN while summarising.
+
+Or use your own key: create a free API key in [Google AI Studio](https://aistudio.google.com/apikey), then in
+the app open **Settings → AI summaries**, choose Gemini, paste it and tap **Save key**. The default model,
 `gemini-3.1-flash-lite`, is on the free tier. A Gemini app subscription (such as Gemini Pro) does not apply to API
 keys: Pro models through the API need billing turned on in the key's Google Cloud project.
 
@@ -146,19 +150,21 @@ Without one, `assembleRelease` produces an unsigned APK.
    neither under **Translate into**.
 2. Captions appear under the recorder, newest at the bottom. Scroll up to re-read; tap **↓ Live** to jump back.
    Long-press a caption to copy it. **Pause** stops listening without ending the recording.
-3. **✦ Summary** (once a key is saved) writes a running summary of what has been said so far.
-4. **Stop.** The recording is saved to History; with a key and automatic summaries on, it also gets a title and a
+3. **✦ Summary** (once you are signed in or a key is saved) writes a running summary of what has been said so far.
+4. **Stop.** The recording is saved to History; with summaries set up and automatic summaries on, it also gets a title and a
    summary.
 5. **History** tab: recordings grouped by day. Open one to read it back, summarise it, **Copy all**, share it as text or
    JSON, or delete it. A recording kept as audio only can be **transcribed** later, on the phone.
-6. **Settings**: translation languages, AI summaries, light or dark look, and **Speed test**, which replays a saved
-   recording to measure how fast this phone recognises speech.
+6. **Settings**: translation languages, AI summaries, light or dark look, **Speed test** (replays a saved recording
+   to measure how fast this phone recognises speech), **Send feedback**, and crash reports and usage sharing.
 
 ## Privacy
 
 - Audio is recorded and recognised on the phone and stays in the app's private storage.
 - Translation is on-device after the one-time model download.
-- AI summaries are **opt-in**. Nothing is sent without an API key. When you press ✦ Summary, or a recording ends with auto-summary on, the **transcript text only** (never audio) is sent to the provider you chose. The key is encrypted with an Android Keystore key and sent only in a request header.
+- AI summaries are **opt-in**. Nothing is sent until you choose a provider. When you press ✦ Summary, or a recording ends with auto-summary on, the **transcript text only** (never audio) is sent to the provider you chose. Your own key is encrypted with an Android Keystore key and sent only in a request header.
+- With the **Arislushai server**, the transcript text passes through the app owner's server in Germany, which forwards it to Gemini and does not store it. The server keeps your Google account ID, email and a daily count of your summaries, to enforce the limit. Feedback you send is stored with your email, app version and Android version.
+- **Crash reports and usage** (Firebase Crashlytics, Analytics and Performance) are on by default and can be turned off in Settings. They contain app errors, app opens and sessions, and timings such as startup and network request durations, never audio, transcripts or summaries.
 - Only record where recording is permitted.
 
 ## Project layout
@@ -190,7 +196,7 @@ The original product brief and milestone plan are kept in [`docs/PRODUCT_BRIEF.m
   against 0.3 s with the screen on). It still keeps up: captions arrive a few seconds late and nothing is lost.
 - Recognition makes mistakes on rare words, and ML Kit translates slang literally (for example «блин» became "pancake").
 - Cutting a long sentence every 6 seconds can split it, which hurts translation of the pieces.
-- **AI summaries:** the owner confirmed on a real phone that `gemini-3.1-flash-lite` summarises a live transcript (the default since 1.0.1). Summary quality has not been rated, and OpenRouter has not been tried. Larger Gemini models returned `503 high demand` during testing. Requests are retried up to 3 times on 429 and 5xx errors. Model names go stale: `gemini-2.5-flash` already answers 404 for new keys. Use **Browse available models** and **Test connection** if a default stops working.
+- **AI summaries:** the owner confirmed on a real phone that `gemini-3.1-flash-lite` summarises a live transcript (the default since 1.0.1), both with their own key and through the Arislushai server (2.1). NVIDIA has not been confirmed on a phone yet. Summary quality has not been rated, and OpenRouter has not been tried. Larger Gemini models returned `503 high demand` during testing. Requests are retried up to 3 times on 429 and 5xx errors. Model names go stale: `gemini-2.5-flash` already answers 404 for new keys. Use **Browse available models** and **Test connection** if a default stops working.
 - Pressing Back on a tab other than Live closes the app.
 
 ## Roadmap

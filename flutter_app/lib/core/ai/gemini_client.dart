@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'ai_client.dart';
 
 /// Gemini API over plain HTTPS. The key travels in the `x-goog-api-key` header, never in a URL.
-class GeminiClient implements AiClient {
+class GeminiClient extends AiClient {
   GeminiClient({http.Client? client, this.backoff = const Duration(seconds: 2)}) : _http = client ?? http.Client();
 
   final http.Client _http;

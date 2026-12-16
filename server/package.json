@@ -1,0 +1,15 @@
+{
+  "name": "arislushai-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Relay for Arislushai lecture summaries: verifies Google sign-in, enforces limits, calls Gemini.",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test --disable-warning=ExperimentalWarning"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
