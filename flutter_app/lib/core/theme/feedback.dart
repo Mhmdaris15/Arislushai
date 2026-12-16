@@ -143,7 +143,11 @@ Future<bool> confirm(
                         ),
                         const SizedBox(width: AppSpace.s16),
                         Expanded(
-                          child: PillButton(label: confirmLabel, onPressed: () => Navigator.of(context).pop(true)),
+                          child: PillButton(
+                            label: confirmLabel,
+                            style: PillButtonStyle.danger, // every confirmation in the app is destructive
+                            onPressed: () => Navigator.of(context).pop(true),
+                          ),
                         ),
                       ],
                     ),

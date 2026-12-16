@@ -99,6 +99,7 @@ Widget _app(
   required RecordingSession session,
   AiSettings ai = const AiSettings(),
   List<SessionInfo>? history,
+  Brightness brightness = Brightness.light,
 }) => ProviderScope(
   overrides: [
     sharedPreferencesProvider.overrideWithValue(_prefs),
@@ -134,7 +135,7 @@ Widget _app(
         padding: EdgeInsets.only(top: 24, bottom: 16),
       ),
       child: AppTheme.standard(
-        brightness: Brightness.light,
+        brightness: brightness,
         child: Navigator(onGenerateRoute: (_) => PageRouteBuilder(pageBuilder: (_, _, _) => child)),
       ),
     ),
@@ -233,5 +234,26 @@ void main() {
 
   testWidgets('AI summaries, no key yet', (tester) async {
     await shoot(tester, _app(const AiSettingsScreen(), session: session), 'ai_settings');
+  });
+
+  testWidgets('AI summaries, dark', (tester) async {
+    await shoot(
+      tester,
+      _app(const AiSettingsScreen(), session: session, brightness: Brightness.dark),
+      'ai_settings_dark',
+    );
+  });
+
+  testWidgets('A saved recording, dark', (tester) async {
+    await shoot(
+      tester,
+      _app(
+        SessionScreen(id: _sessions.first.id),
+        session: session,
+        ai: const AiSettings(apiKey: 'k'),
+        brightness: Brightness.dark,
+      ),
+      'session_dark',
+    );
   });
 }

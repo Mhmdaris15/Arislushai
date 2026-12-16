@@ -83,11 +83,63 @@ void main() {
     expect(find.text('Audio only'), findsNothing);
   });
 
+  testWidgets('the recording that was just stopped can be deleted (its folder is still remembered)', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final session = RecordingSession(recorder: AudioRecorderService(recorder: _FakeRecorder()))
+      ..sessionDir = Directory('/files/sessions/$_id');
+    var deleted = false;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          recordingSessionProvider.overrideWithValue(session),
+          aiSettingsProvider.overrideWith(_NoKey.new),
+          sessionDetailProvider.overrideWith(
+            (ref, id) async => SessionDetail(
+              info: SessionInfo(
+                id: _id,
+                startedAt: DateTime(2026, 12, 16, 14, 5),
+                durationSec: 60,
+                captionCount: 1,
+                preview: 'привет',
+              ),
+              captions: const [SavedCaption(index: 0, startMs: 0, lengthMs: 1000, ru: 'привет', translations: {})],
+            ),
+          ),
+          sessionStoreProvider.overrideWith((ref) async => _SpyStore(() => deleted = true)),
+        ],
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(390, 844), disableAnimations: true),
+            child: AppTheme.standard(
+              brightness: Brightness.light,
+              child: Navigator(
+                onGenerateRoute: (_) => PageRouteBuilder(pageBuilder: (_, _, _) => const SessionScreen(id: _id)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Delete'));
+    await tester.pump();
+
+    expect(find.text('Delete this recording?'), findsOneWidget);
+    expect(deleted, isFalse, reason: 'nothing is deleted before the dialog is confirmed');
+    expect(find.text('Stop the recording before deleting it.'), findsNothing);
+  });
+
   testWidgets('the recording in progress cannot be deleted from its page', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final session = RecordingSession(recorder: AudioRecorderService(recorder: _FakeRecorder()))
       ..sessionDir = Directory('/files/sessions/$_id');
+    session.recorder.status.value = RecorderStatus.recording;
     var deleted = false;
 
     await tester.pumpWidget(

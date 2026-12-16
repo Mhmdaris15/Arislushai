@@ -22,6 +22,7 @@ import '../../core/theme/pill_button.dart';
 import '../../core/theme/pill_chip.dart';
 import '../live/widgets/caption_bubble.dart';
 import '../summary/live_summary.dart';
+import 'history_screen.dart' show sessionHeading;
 
 /// One saved recording: its summary, the whole transcript, and what you can do with it.
 class SessionScreen extends ConsumerStatefulWidget {
@@ -100,8 +101,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   Future<void> _delete(SessionDetail d) async {
     // The recorder is still writing into this folder.
-    final live = ref.read(recordingSessionProvider).sessionDir;
-    if (live != null && live.uri.pathSegments.where((s) => s.isNotEmpty).last == d.info.id) {
+    // sessionDir outlives the stop (Live links to the saved recording), so also ask the recorder.
+    final session = ref.read(recordingSessionProvider);
+    final live = session.sessionDir;
+    if (session.recorder.status.value != RecorderStatus.idle &&
+        live != null &&
+        live.uri.pathSegments.where((s) => s.isNotEmpty).last == d.info.id) {
       showToast(context, 'Stop the recording before deleting it.');
       return;
     }
@@ -141,7 +146,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   child: BackLink(label: 'History', icon: AppIcon.caretLeft.regular),
                 ),
                 const SizedBox(height: AppSpace.s8),
-                Text(d.info.title ?? 'Lecture', style: t.heroBold),
+                Text(sessionHeading(d.info), style: t.heroBold),
                 const SizedBox(height: 4),
                 Text(
                   '${formatDateTime(d.info.startedAt)}, ${formatLength(d.info.durationSec)}, ${d.captions.length} captions',

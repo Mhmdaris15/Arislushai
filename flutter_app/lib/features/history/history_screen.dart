@@ -96,13 +96,7 @@ class _SessionCard extends StatelessWidget {
     final t = context.type;
     final c = context.colors;
     final time = formatDateTime(info.startedAt).split(', ').last;
-    final heading =
-        info.title ??
-        (!info.transcribed
-            ? 'Not transcribed yet'
-            : info.preview.isEmpty
-            ? 'No speech recognised'
-            : _firstWords(info.preview));
+    final heading = sessionHeading(info);
     final sub = recordingNow ? 'Recording now' : '${formatLength(info.durationSec)}, started $time';
     return BentoCard(
       onTap: onTap,
@@ -148,6 +142,15 @@ class _SessionCard extends StatelessWidget {
     );
   }
 }
+
+/// What a recording is called: its AI title, else its first words, else what is true about it.
+String sessionHeading(SessionInfo info) =>
+    info.title ??
+    (!info.transcribed
+        ? 'Not transcribed yet'
+        : info.preview.isEmpty
+        ? 'No speech recognised'
+        : _firstWords(info.preview));
 
 String _firstWords(String s) {
   final words = s.split(' ');

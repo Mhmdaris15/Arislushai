@@ -9,8 +9,12 @@ enum PillButtonStyle {
   /// Soft grey-white: secondary action inside a dark card.
   light,
 
-  /// Obsidian: primary action on a light surface.
+  /// The strongest contrast with the surface: obsidian in light mode, near-white in dark mode (where cards and
+  /// dialogs are themselves near-obsidian).
   dark,
+
+  /// Red: confirms something that cannot be undone, such as deleting a recording.
+  danger,
 }
 
 /// Stadium button with a pressed state. Minimum height 48 px.
@@ -45,7 +49,9 @@ class _PillButtonState extends State<PillButton> {
     final (Color bg, Color fg) = switch (widget.style) {
       PillButtonStyle.accent => (c.accent, c.onAccent),
       PillButtonStyle.light => (const Color(0xFFE4E4E7), c.onAccent),
-      PillButtonStyle.dark => (c.obsidian, c.onObsidian),
+      PillButtonStyle.dark =>
+        c.brightness == Brightness.dark ? (const Color(0xFFF4F4F5), c.onAccent) : (c.obsidian, c.onObsidian),
+      PillButtonStyle.danger => (c.recording, const Color(0xFFFFFFFF)),
     };
     final enabled = widget.onPressed != null;
     return Semantics(
