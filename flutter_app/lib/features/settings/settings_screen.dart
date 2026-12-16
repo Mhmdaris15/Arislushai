@@ -14,6 +14,7 @@ import '../../core/theme/pill_chip.dart';
 import '../../core/theme/theme_mode.dart';
 import '../lab/audio_lab_screen.dart';
 import 'ai_settings_screen.dart';
+import 'feedback_screen.dart';
 
 const kAppVersion = '2.1.0';
 
@@ -101,6 +102,13 @@ class SettingsScreen extends ConsumerWidget {
           title: 'Speed test',
           body: 'Replay a saved recording to see how fast this phone recognises speech.',
           onTap: () => Navigator.of(context).push(fadeRoute((_) => const AudioLabScreen())),
+        ),
+        const SizedBox(height: AppSpace.s16),
+        _LinkCard(
+          illustration: 'speech_balloon',
+          title: 'Send feedback',
+          body: 'Tell the owner what works, what breaks, or what you need in class.',
+          onTap: () => Navigator.of(context).push(fadeRoute((_) => const FeedbackScreen())),
         ),
         const SizedBox(height: AppSpace.s16),
         _Section(

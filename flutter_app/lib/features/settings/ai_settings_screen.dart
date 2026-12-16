@@ -147,8 +147,9 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
           ),
           const SizedBox(height: AppSpace.s8),
           Text(
-            'An AI model writes a title and a short summary of each lecture, using your own free key from Google or '
-            'NVIDIA. Only the transcript text is sent, never audio, and only when you tap Summary or a recording stops.',
+            'An AI model writes a title and a short summary of each lecture: through the app owner\'s server with a '
+            'Google sign-in, or with your own free key. Only the transcript text is sent, never audio, and only when '
+            'you tap Summary or a recording stops.',
             style: t.bodyMuted,
           ),
           const SizedBox(height: AppSpace.s24),
