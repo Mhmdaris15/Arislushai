@@ -161,7 +161,10 @@ Future<bool> confirm(
     },
     transitionBuilder: (context, a, _, child) => FadeTransition(
       opacity: CurvedAnimation(parent: a, curve: AppMotion.curve),
-      child: ScaleTransition(scale: Tween(begin: 0.96, end: 1.0).animate(CurvedAnimation(parent: a, curve: AppMotion.curve)), child: child),
+      child: ScaleTransition(
+        scale: Tween(begin: 0.96, end: 1.0).animate(CurvedAnimation(parent: a, curve: AppMotion.curve)),
+        child: child,
+      ),
     ),
   );
   return ok ?? false;

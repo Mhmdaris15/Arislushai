@@ -34,7 +34,7 @@ Indonesian**, all on the phone. Audio and transcripts never leave the device unl
 - **Tentative captions.** Dimmed italic text and translation appear for speech still in progress and are replaced by the final caption when the chunk ends.
 - **Endless feed.** Scroll back through the whole lecture while it keeps recording; a **↓ Live** button jumps back.
 - **History.** Every recording is saved as it happens (a crash loses nothing), shown as an expandable section with its own title and summary. Deleting a recording removes its audio, transcript and summary.
-- **Optional AI summaries and titles.** Enter your own Gemini key (2.0; 1.0.1 also takes OpenRouter); press **✦ Summary** at any time, or let the app summarise when a recording ends. Off until you add a key.
+- **Optional AI summaries and titles.** Enter your own free Gemini or NVIDIA key (2.1; 1.0.1 takes Gemini or OpenRouter). If Google blocks your country, the phone itself needs a VPN, or try NVIDIA; press **✦ Summary** at any time, or let the app summarise when a recording ends. Off until you add a key.
 - **Works with the screen locked.** A foreground microphone service plus captions shown over the lock screen keep the app running at full speed.
 - **Built-in benchmarks.** Replay a WAV file and get a report of speed, delay, memory, battery and heat.
 
@@ -49,7 +49,7 @@ flowchart LR
     ASR --> MT["ML Kit<br/>RU → EN / ID"]
     MT --> UI["Live feed"]
     ASR --> Hist[("results.jsonl<br/>per recording")]
-    Hist -. "opt-in, text only" .-> LLM["Gemini / OpenRouter<br/>summary + title"]
+    Hist -. "opt-in, text only" .-> LLM["Gemini / NVIDIA<br/>summary + title"]
 ```
 
 Audio is written to disk before any recognition, so a slow phone creates a visible queue instead of lost audio.

@@ -25,7 +25,10 @@ class TranslationTargetsNotifier extends Notifier<Set<String>> {
   Set<String> build() {
     final saved = ref.watch(sharedPreferencesProvider).getStringList(_key);
     if (saved == null) return const {'en'};
-    return {for (final c in saved) if (kTranslationLanguages.containsKey(c)) c};
+    return {
+      for (final c in saved)
+        if (kTranslationLanguages.containsKey(c)) c,
+    };
   }
 
   Future<void> set(String code, {required bool on}) async {

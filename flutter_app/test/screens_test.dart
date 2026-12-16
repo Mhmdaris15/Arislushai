@@ -4,6 +4,7 @@ library;
 
 import 'dart:io';
 
+import 'package:arislushai/core/ai/ai_client.dart';
 import 'package:arislushai/core/ai/ai_settings.dart';
 import 'package:arislushai/core/asr/asr_engine.dart';
 import 'package:arislushai/core/audio/audio_recorder_service.dart';
@@ -222,7 +223,7 @@ void main() {
       _app(
         SessionScreen(id: _sessions.first.id),
         session: session,
-        ai: const AiSettings(apiKey: 'k'),
+        ai: const AiSettings(keys: {AiProvider.gemini: 'k'}),
       ),
       'session',
     );
@@ -250,7 +251,7 @@ void main() {
       _app(
         SessionScreen(id: _sessions.first.id),
         session: session,
-        ai: const AiSettings(apiKey: 'k'),
+        ai: const AiSettings(keys: {AiProvider.gemini: 'k'}),
         brightness: Brightness.dark,
       ),
       'session_dark',

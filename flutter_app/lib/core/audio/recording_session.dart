@@ -206,9 +206,11 @@ class RecordingSession {
       _subs
         ..add(asr.captions.listen(_addCaption, onError: (Object e) => debugPrint('RecordingSession: $e')))
         ..add(asr.tentative.listen(_setTentative))
-        ..add(asr.queueDepth.listen((n) {
-          if (n > maxQueueDepth.value) maxQueueDepth.value = n;
-        }));
+        ..add(
+          asr.queueDepth.listen((n) {
+            if (n > maxQueueDepth.value) maxQueueDepth.value = n;
+          }),
+        );
       asrStatus.value = 'GigaAM v3 (loaded in ${(sw.elapsedMilliseconds / 1000).toStringAsFixed(1)} s)';
       _waitingForAsr.forEach(asr.submit);
       _waitingForAsr.clear();
@@ -238,12 +240,15 @@ class RecordingSession {
     final tr = translation;
     if (tr == null || c.text.isEmpty) return;
     late final Future<void> job;
-    job = tr.translateAll(c.text).then((t) {
-      if (t.isNotEmpty) {
-        _log?.addTranslations(c.index, t);
-        captions.value = [for (final x in captions.value) x.index == c.index ? x.withTranslations(t) : x];
-      }
-    }).whenComplete(() => _translating.remove(job));
+    job = tr
+        .translateAll(c.text)
+        .then((t) {
+          if (t.isNotEmpty) {
+            _log?.addTranslations(c.index, t);
+            captions.value = [for (final x in captions.value) x.index == c.index ? x.withTranslations(t) : x];
+          }
+        })
+        .whenComplete(() => _translating.remove(job));
     _translating.add(job);
   }
 
@@ -253,9 +258,12 @@ class RecordingSession {
     final tr = translation;
     if (tr == null || text.isEmpty || _translatingTentative || _translating.isNotEmpty) return;
     _translatingTentative = true;
-    tr.translateAll(text).then((t) {
-      if (tentative.value == text) tentativeTranslations.value = t;
-    }).whenComplete(() => _translatingTentative = false);
+    tr
+        .translateAll(text)
+        .then((t) {
+          if (tentative.value == text) tentativeTranslations.value = t;
+        })
+        .whenComplete(() => _translatingTentative = false);
   }
 
   void _onWorkerError(Object e) {
@@ -336,10 +344,12 @@ class RecordingSession {
 
 /// Top-level so the closure captures only [modelPath]. Made inside a method, it could capture
 /// the session, which holds an isolate handle and cannot be sent to another isolate.
-VadFactory _sileroFactory(String modelPath) => () => SileroVadEngine.load(modelPath);
+VadFactory _sileroFactory(String modelPath) =>
+    () => SileroVadEngine.load(modelPath);
 
 /// Top-level for the same reason as [_sileroFactory].
-AsrFactory _gigaFactory(String packDir) => () => GigaAmEngine.load(packDir);
+AsrFactory _gigaFactory(String packDir) =>
+    () => GigaAmEngine.load(packDir);
 
 String _timestamp(DateTime t) {
   String two(int n) => n.toString().padLeft(2, '0');

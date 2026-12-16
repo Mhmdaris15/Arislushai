@@ -3,7 +3,7 @@
 Ideas, user requests and open findings that are not yet in a phase of [PLAN.md](PLAN.md).
 Read this before every release. Move an item into PLAN.md when it gets scheduled, and delete it here when done.
 
-Last updated: 2026-12-15.
+Last updated: 2026-12-16.
 
 ## Now: finish Phase 1
 
@@ -58,8 +58,27 @@ Last updated: 2026-12-15.
       comparison measured agreement between models, not accuracy. First write a correct transcript of a few minutes
       of a real lecture by hand, then compare candidates against it (accuracy, speed on the A54, size, license).
       Hugging Face is the main source; the owner can connect it, and Perplexity, for this research.
-- [ ] **Optional online transcription** (for example ElevenLabs, or a self-hosted open-source server).
+- [ ] **Optional online transcription** (owner request, 2026-12-16: online models are more accurate).
       **Needs a decision first:** PLAN.md promises that audio never leaves the phone. An online option would have to
-      be off by default, clearly labelled, and use the user's own key, like the AI summaries. Design it as a second
-      speech recognition provider behind the same interface as the on-device one, so the rest of the app does not
-      change. Compare reliability, price, Russian accuracy and the provider's data-retention policy.
+      be off by default, clearly labelled, and use the user's own key (or the owner's relay server, below). Design it
+      as a second speech recognition provider behind the same interface as the on-device one, so the rest of the app
+      does not change. Candidates found so far:
+      - Google `gemini-3.5-transcribe-live` (Live API, streaming, interim and final results) and the newer Gemini
+        Transcribe Live 1 (announced 10 December 2026). Russian support and the `ru-RU` code are not confirmed yet.
+        Same location block as Gemini summaries, so from Russia it needs a VPN on the phone or the relay.
+        https://ai.google.dev/gemini-api/docs/live-api/live-transcribe
+      - NVIDIA `parakeet-1.1b-rnnt-multilingual-asr` on build.nvidia.com: open model, its page lists Russian, same
+        NVIDIA key as summaries. https://build.nvidia.com/nvidia/parakeet-1_1b-rnnt-multilingual-asr
+      - ElevenLabs, or a self-hosted open-source model on the owner's server.
+      Compare against a hand-made transcript of a real lecture: accuracy, delay, price, data retention.
+
+## Owner's server and production tooling (owner request, 2026-12-16)
+
+- [ ] **Relay server on the owner's VPS (Hostinger, Germany).** Phones send transcript text to the owner's server,
+      which calls Gemini (or NVIDIA) with a key stored on the server. Students then need any VPN that reaches the
+      server, not one that gets past Google's block, and no key of their own. Open questions: who may use it (sign-in,
+      quotas, abuse), what it costs the owner, and that lecture transcripts now pass through the owner's server
+      (needs a privacy note in the app).
+- [ ] **Sign-in, crash reports, analytics and in-app feedback** (Firebase: Auth, Crashlytics, Analytics,
+      Performance). Open questions: whether sign-in gates the whole app or only online features (captions work
+      offline today), whether Firebase is reachable from Russia without a VPN, and consent for analytics.

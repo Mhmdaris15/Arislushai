@@ -60,7 +60,14 @@ class _DesignGalleryScreenState extends ConsumerState<DesignGalleryScreen> {
                 decoration: BoxDecoration(color: c.offlineReady, shape: BoxShape.circle),
               ),
               const SizedBox(width: AppSpace.s8),
-              Flexible(child: Text('Offline ready · GigaAM v3', style: t.bodyMuted, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Flexible(
+                child: Text(
+                  'Offline ready · GigaAM v3',
+                  style: t.bodyMuted,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppSpace.s24),
@@ -115,19 +122,16 @@ class _DesignGalleryScreenState extends ConsumerState<DesignGalleryScreen> {
                 Row(
                   children: [
                     Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(color: c.recording, shape: BoxShape.circle),
-                    )
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(color: c.recording, shape: BoxShape.circle),
+                        )
                         .animate(onPlay: (ctl) => ctl.repeat(reverse: true))
                         .fade(begin: 1, end: 0.35, duration: 900.ms, curve: Curves.easeInOut),
                     const SizedBox(width: AppSpace.s8),
                     Text('Recording', style: t.label.copyWith(color: c.onObsidianMuted)),
                     const Spacer(),
-                    Text(
-                      'queue 1',
-                      style: t.metricSmall.copyWith(color: c.onObsidianMuted),
-                    ),
+                    Text('queue 1', style: t.metricSmall.copyWith(color: c.onObsidianMuted)),
                   ],
                 ),
                 const SizedBox(height: AppSpace.s16),
@@ -178,21 +182,11 @@ class _DesignGalleryScreenState extends ConsumerState<DesignGalleryScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _StatTile(
-                  label: 'Decode speed',
-                  value: '0.17',
-                  unit: '× RT',
-                  icon: AppIcon.lightning.regular,
-                ),
+                child: _StatTile(label: 'Decode speed', value: '0.17', unit: '× RT', icon: AppIcon.lightning.regular),
               ),
               const SizedBox(width: AppSpace.s16),
               Expanded(
-                child: _StatTile(
-                  label: 'Median delay',
-                  value: '6.8',
-                  unit: 's',
-                  icon: AppIcon.timer.regular,
-                ),
+                child: _StatTile(label: 'Median delay', value: '6.8', unit: 's', icon: AppIcon.timer.regular),
               ),
             ],
           ),
@@ -222,10 +216,7 @@ class _DesignGalleryScreenState extends ConsumerState<DesignGalleryScreen> {
           Row(
             children: [
               const Expanded(child: _Label('CAPTION STATES')),
-              PillChip(
-                label: _final ? 'Make tentative' : 'Finalize',
-                onTap: () => setState(() => _final = !_final),
-              ),
+              PillChip(label: _final ? 'Make tentative' : 'Finalize', onTap: () => setState(() => _final = !_final)),
             ],
           ),
           const CaptionBubble(
@@ -239,9 +230,7 @@ class _DesignGalleryScreenState extends ConsumerState<DesignGalleryScreen> {
           const SizedBox(height: AppSpace.s8),
           CaptionBubble(
             russian: 'Шаг обучения нельзя выбирать слишком большим, иначе',
-            translations: const [
-              (lang: 'EN', text: 'The learning rate must not be too large, otherwise'),
-            ],
+            translations: const [(lang: 'EN', text: 'The learning rate must not be too large, otherwise')],
             tentative: !_final,
             timestamp: '00:47',
           ),
@@ -299,9 +288,9 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpace.s8, top: AppSpace.s4),
-        child: Text(text, style: context.type.label),
-      );
+    padding: const EdgeInsets.only(bottom: AppSpace.s8, top: AppSpace.s4),
+    child: Text(text, style: context.type.label),
+  );
 }
 
 class _StatTile extends StatelessWidget {
@@ -330,7 +319,9 @@ class _StatTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(label, style: t.label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(
+                child: Text(label, style: t.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
               Icon(icon, size: 18, color: context.colors.inkMuted),
             ],
           ),
@@ -340,10 +331,7 @@ class _StatTile extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(value, style: t.metric),
-              if (unit.isNotEmpty) ...[
-                const SizedBox(width: 6),
-                Text(unit, style: t.metricSmall),
-              ],
+              if (unit.isNotEmpty) ...[const SizedBox(width: 6), Text(unit, style: t.metricSmall)],
             ],
           ),
         ],

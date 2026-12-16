@@ -5,13 +5,7 @@ import 'app_theme.dart';
 /// Stadium-shaped selector. Selected chips use the butter-yellow accent with dark ink.
 /// Minimum height is 44 px so it is a comfortable touch target.
 class PillChip extends StatelessWidget {
-  const PillChip({
-    super.key,
-    required this.label,
-    this.selected = false,
-    this.onTap,
-    this.leading,
-  });
+  const PillChip({super.key, required this.label, this.selected = false, this.onTap, this.leading});
 
   final String label;
   final bool selected;

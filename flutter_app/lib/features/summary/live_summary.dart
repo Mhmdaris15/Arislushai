@@ -2,7 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ai/ai_settings.dart';
-import '../../core/ai/gemini_client.dart';
+import '../../core/ai/ai_client.dart';
+import '../../core/ai/summary_prompt.dart';
 import '../../core/asr/asr_engine.dart';
 import '../../core/history/session_store.dart';
 import '../../core/live/live_providers.dart';
@@ -25,13 +26,14 @@ class LiveSummaryState {
 
   bool get visible => running || text.isNotEmpty || error.isNotEmpty;
 
-  LiveSummaryState copyWith({bool? running, String? title, String? text, String? error, int? covered}) => LiveSummaryState(
-    running: running ?? this.running,
-    title: title ?? this.title,
-    text: text ?? this.text,
-    error: error ?? this.error,
-    covered: covered ?? this.covered,
-  );
+  LiveSummaryState copyWith({bool? running, String? title, String? text, String? error, int? covered}) =>
+      LiveSummaryState(
+        running: running ?? this.running,
+        title: title ?? this.title,
+        text: text ?? this.text,
+        error: error ?? this.error,
+        covered: covered ?? this.covered,
+      );
 }
 
 /// The summary of the recording in progress (one at a time, like the Kotlin app).
@@ -56,25 +58,30 @@ class LiveSummaryNotifier extends Notifier<LiveSummaryState> {
   Future<void> _summarize(List<Caption> captions) async {
     final ai = await ref.read(aiSettingsProvider.future);
     if (!ai.ready) {
-      state = state.copyWith(error: 'Add your Gemini API key in Settings, AI summaries, to summarize.');
+      state = state.copyWith(error: 'Add an API key in Settings, AI summaries, to summarize.');
       return;
     }
-    final said = [for (final c in captions) if (c.text.isNotEmpty) c.text];
+    final said = [
+      for (final c in captions)
+        if (c.text.isNotEmpty) c.text,
+    ];
     if (said.length <= state.covered) {
       if (state.text.isEmpty) state = state.copyWith(error: 'Nothing to summarize yet. Wait for a few captions.');
       return;
     }
     state = state.copyWith(running: true, error: '');
     try {
-      final reply = await ref.read(geminiClientProvider).generate(
-        apiKey: ai.apiKey,
-        model: ai.model,
-        system: summarySystemPrompt(ai.language),
-        user: summaryRequest(transcript: said.skip(state.covered).join('\n'), previous: state.text),
-      );
+      final reply = await ref
+          .read(aiClientOf(ai.provider))
+          .generate(
+            apiKey: ai.apiKey,
+            model: ai.model,
+            system: summarySystemPrompt(ai.language),
+            user: summaryRequest(transcript: said.skip(state.covered).join('\n'), previous: state.text),
+          );
       final s = parseSummary(reply);
       state = LiveSummaryState(title: s.title, text: s.text, covered: said.length);
-    } on GeminiException catch (e) {
+    } on AiException catch (e) {
       state = state.copyWith(running: false, error: e.message);
     }
   }
@@ -98,18 +105,20 @@ class LiveSummaryNotifier extends Notifier<LiveSummaryState> {
 /// Summarizes a saved recording (all of it, or only what its saved summary does not cover) and saves the result.
 Future<void> summarizeSaved(WidgetRef ref, SessionDetail d) async {
   final ai = await ref.read(aiSettingsProvider.future);
-  if (!ai.ready) throw GeminiException('Add your Gemini API key in Settings, AI summaries, first.');
+  if (!ai.ready) throw AiException('Add an API key in Settings, AI summaries, first.');
   final said = [for (final c in d.captions) c.ru];
   final fresh = d.summary == null || d.summaryCovers <= 0 || d.summaryCovers > said.length;
-  final reply = await ref.read(geminiClientProvider).generate(
-    apiKey: ai.apiKey,
-    model: ai.model,
-    system: summarySystemPrompt(ai.language),
-    user: summaryRequest(
-      transcript: said.skip(fresh ? 0 : d.summaryCovers).join('\n'),
-      previous: fresh ? null : d.summary,
-    ),
-  );
+  final reply = await ref
+      .read(aiClientOf(ai.provider))
+      .generate(
+        apiKey: ai.apiKey,
+        model: ai.model,
+        system: summarySystemPrompt(ai.language),
+        user: summaryRequest(
+          transcript: said.skip(fresh ? 0 : d.summaryCovers).join('\n'),
+          previous: fresh ? null : d.summary,
+        ),
+      );
   final s = parseSummary(reply);
   final store = await ref.read(sessionStoreProvider.future);
   await store.saveSummary(d.info.id, title: s.title, summary: s.text, coveredCaptions: said.length);
@@ -131,7 +140,8 @@ class SummaryButton extends ConsumerWidget {
       style: PillButtonStyle.accent,
       onPressed: running
           ? null
-          : () => ref.read(liveSummaryProvider.notifier).summarizeNow(ref.read(recordingSessionProvider).captions.value),
+          : () =>
+                ref.read(liveSummaryProvider.notifier).summarizeNow(ref.read(recordingSessionProvider).captions.value),
     );
   }
 }
@@ -150,7 +160,14 @@ class LiveSummaryCard extends ConsumerWidget {
 
 /// A summary as it is shown everywhere: sparkles, title, bullets, and a line for progress or trouble.
 class SummaryPanel extends StatelessWidget {
-  const SummaryPanel({super.key, required this.title, required this.text, this.running = false, this.error = '', this.action});
+  const SummaryPanel({
+    super.key,
+    required this.title,
+    required this.text,
+    this.running = false,
+    this.error = '',
+    this.action,
+  });
 
   final String title;
   final String text;
@@ -172,10 +189,7 @@ class SummaryPanel extends StatelessWidget {
               const Illustration('sparkles', size: 36),
               const SizedBox(width: AppSpace.s8),
               Expanded(
-                child: Text(
-                  title.isEmpty ? 'Summary' : title,
-                  style: t.body.copyWith(fontWeight: FontWeight.w700),
-                ),
+                child: Text(title.isEmpty ? 'Summary' : title, style: t.body.copyWith(fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -190,7 +204,11 @@ class SummaryPanel extends StatelessWidget {
                     if (line.trimLeft().startsWith(RegExp(r'[-*•]'))) ...[
                       Padding(
                         padding: const EdgeInsets.only(top: 8, right: 10),
-                        child: Container(width: 5, height: 5, decoration: BoxDecoration(color: c.ink, shape: BoxShape.circle)),
+                        child: Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(color: c.ink, shape: BoxShape.circle),
+                        ),
                       ),
                     ],
                     Expanded(

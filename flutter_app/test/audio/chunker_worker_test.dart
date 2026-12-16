@@ -97,8 +97,10 @@ void main() {
     await sub.cancel();
     final actual = [...received, ...tail];
 
-    expect(expected.map((c) => c.end).toSet(), {ChunkEnd.pause, ChunkEnd.forcedCut},
-        reason: 'the audio should exercise both kinds of chunk');
+    expect(expected.map((c) => c.end).toSet(), {
+      ChunkEnd.pause,
+      ChunkEnd.forcedCut,
+    }, reason: 'the audio should exercise both kinds of chunk');
     expect(actual, hasLength(expected.length));
     for (var i = 0; i < expected.length; i++) {
       expect(actual[i].index, expected[i].index);

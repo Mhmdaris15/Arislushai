@@ -46,7 +46,10 @@ class SetupController extends ChangeNotifier {
   /// Checks what is missing and downloads it, or waits for consent on mobile data. Also the Retry action.
   Future<void> run() async {
     // Work out what is missing before notifying, or the bar briefly reads 100% (nothing missing yet).
-    _missing = [for (final p in packs) if (!_installer.isInstalled(p)) p];
+    _missing = [
+      for (final p in packs)
+        if (!_installer.isInstalled(p)) p,
+    ];
     _set(SetupPhase.checking, error: null);
     if (_missing.isEmpty) {
       final quiet = languagePacks;

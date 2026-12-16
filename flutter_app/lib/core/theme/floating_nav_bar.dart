@@ -26,12 +26,7 @@ final kMainDestinations = <NavDestination>[
 /// Floating `#141416` capsule. The active tab is a white circle with a filled
 /// icon that slides between tabs (240 ms, easeOutCubic).
 class FloatingNavBar extends StatelessWidget {
-  const FloatingNavBar({
-    super.key,
-    this.destinations,
-    required this.currentIndex,
-    required this.onChanged,
-  });
+  const FloatingNavBar({super.key, this.destinations, required this.currentIndex, required this.onChanged});
 
   /// Defaults to [kMainDestinations].
   final List<NavDestination>? destinations;
@@ -59,9 +54,7 @@ class FloatingNavBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.obsidian,
           borderRadius: BorderRadius.circular(AppRadius.pill),
-          boxShadow: const [
-            BoxShadow(color: Color(0x40141416), blurRadius: 28, offset: Offset(0, 12)),
-          ],
+          boxShadow: const [BoxShadow(color: Color(0x40141416), blurRadius: 28, offset: Offset(0, 12))],
         ),
         child: Stack(
           children: [

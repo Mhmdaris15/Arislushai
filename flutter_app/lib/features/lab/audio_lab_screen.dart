@@ -131,7 +131,10 @@ class _AudioLabScreenState extends ConsumerState<AudioLabScreen> {
           return ListView(
             padding: const EdgeInsets.only(top: AppSpace.s24, bottom: AppSpace.s48),
             children: [
-              Align(alignment: Alignment.centerLeft, child: BackLink(label: 'Settings', icon: AppIcon.caretLeft.regular)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: BackLink(label: 'Settings', icon: AppIcon.caretLeft.regular),
+              ),
               Text('Speed', style: t.heroLight),
               Text('test', style: t.heroBold),
               const SizedBox(height: AppSpace.s8),
@@ -154,10 +157,7 @@ class _AudioLabScreenState extends ConsumerState<AudioLabScreen> {
                         const SizedBox(width: AppSpace.s8),
                         Text(_statusLabel(status), style: t.label.copyWith(color: c.onObsidianMuted)),
                         const Spacer(),
-                        Text(
-                          '${chunks.length} chunks',
-                          style: t.metricSmall.copyWith(color: c.onObsidianMuted),
-                        ),
+                        Text('${chunks.length} chunks', style: t.metricSmall.copyWith(color: c.onObsidianMuted)),
                       ],
                     ),
                     const SizedBox(height: AppSpace.s16),
@@ -168,10 +168,7 @@ class _AudioLabScreenState extends ConsumerState<AudioLabScreen> {
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: Text(
-                              _clock(_rec.recorded),
-                              style: t.metricLarge.copyWith(color: c.onObsidian),
-                            ),
+                            child: Text(_clock(_rec.recorded), style: t.metricLarge.copyWith(color: c.onObsidian)),
                           ),
                         ),
                         const SizedBox(width: AppSpace.s16),
@@ -293,10 +290,7 @@ class _AudioLabScreenState extends ConsumerState<AudioLabScreen> {
                       Text('Feeds it through chunking and recognition, to test without speaking.', style: t.bodyMuted),
                       for (final (wav, secs) in _recordings) ...[
                         const SizedBox(height: AppSpace.s16),
-                        Text(
-                          '${wav.parent.path.split('/').last} · ${secs.toStringAsFixed(0)} s',
-                          style: t.metricSmall,
-                        ),
+                        Text('${wav.parent.path.split('/').last} · ${secs.toStringAsFixed(0)} s', style: t.metricSmall),
                         const SizedBox(height: AppSpace.s8),
                         Wrap(
                           spacing: AppSpace.s8,
@@ -402,7 +396,9 @@ class _Stat extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(label, style: t.bodyMuted, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(
+                child: Text(label, style: t.bodyMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
               Icon(icon, size: 20, color: c.inkMuted),
             ],
           ),
@@ -411,7 +407,10 @@ class _Stat extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(text: value, style: t.metric),
-                TextSpan(text: ' $unit', style: t.metricSmall.copyWith(color: c.inkMuted)),
+                TextSpan(
+                  text: ' $unit',
+                  style: t.metricSmall.copyWith(color: c.inkMuted),
+                ),
               ],
             ),
           ),

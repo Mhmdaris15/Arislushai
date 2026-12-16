@@ -79,11 +79,7 @@ class ModelDownloader implements PackInstaller {
 
   /// Makes sure every file of [p] is present and verified. Throws [ModelDownloadException].
   @override
-  Future<void> ensure(
-    ModelPack p, {
-    void Function(DownloadProgress)? onProgress,
-    bool Function()? cancelled,
-  }) async {
+  Future<void> ensure(ModelPack p, {void Function(DownloadProgress)? onProgress, bool Function()? cancelled}) async {
     if (isInstalled(p)) {
       onProgress?.call(DownloadProgress(packId: p.id, received: p.bytes, total: p.bytes, bytesPerSecond: 0));
       return;

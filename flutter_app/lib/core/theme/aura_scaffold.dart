@@ -63,12 +63,7 @@ class AuraScaffold extends StatelessWidget {
 }
 
 class _AuraPainter extends CustomPainter {
-  const _AuraPainter({
-    required this.base,
-    required this.lavender,
-    required this.peach,
-    required this.mint,
-  });
+  const _AuraPainter({required this.base, required this.lavender, required this.peach, required this.mint});
 
   final Color base;
   final Color lavender;
@@ -80,7 +75,11 @@ class _AuraPainter extends CustomPainter {
     final radius = size.shortestSide * radiusFraction;
     final paint = Paint()
       ..shader = RadialGradient(
-        colors: [color, color.withValues(alpha: color.a * 0.55), color.withValues(alpha: 0)],
+        colors: [
+          color,
+          color.withValues(alpha: color.a * 0.55),
+          color.withValues(alpha: 0),
+        ],
         stops: const [0, 0.5, 1],
       ).createShader(Rect.fromCircle(center: center, radius: radius));
     canvas.drawCircle(center, radius, paint);

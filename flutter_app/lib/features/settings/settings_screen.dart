@@ -15,7 +15,7 @@ import '../../core/theme/theme_mode.dart';
 import '../lab/audio_lab_screen.dart';
 import 'ai_settings_screen.dart';
 
-const kAppVersion = '2.0.0';
+const kAppVersion = '2.1.0';
 
 /// The size of everything under `sessions/`, for the storage line.
 final _recordingsSizeProvider = FutureProvider.autoDispose<int>((ref) async {
@@ -76,8 +76,8 @@ class SettingsScreen extends ConsumerWidget {
           body: ai == null
               ? ''
               : ai.ready
-              ? 'On, with ${ai.model}. Written in ${ai.language}.'
-              : 'Add a free Gemini API key to get a title and summary for each lecture.',
+              ? 'On: ${ai.model.split('/').last} through ${ai.provider.company}. Written in ${ai.language}.'
+              : 'Add a free Gemini or NVIDIA API key to get a title and summary for each lecture.',
           onTap: () => Navigator.of(context).push(fadeRoute((_) => const AiSettingsScreen())),
         ),
         const SizedBox(height: AppSpace.s16),
@@ -86,7 +86,11 @@ class SettingsScreen extends ConsumerWidget {
           child: Wrap(
             spacing: AppSpace.s8,
             children: [
-              for (final (m, label) in [(AppThemeMode.system, 'Like the phone'), (AppThemeMode.light, 'Light'), (AppThemeMode.dark, 'Dark')])
+              for (final (m, label) in [
+                (AppThemeMode.system, 'Like the phone'),
+                (AppThemeMode.light, 'Light'),
+                (AppThemeMode.dark, 'Dark'),
+              ])
                 PillChip(label: label, selected: mode == m, onTap: () => ref.read(themeModeProvider.notifier).set(m)),
             ],
           ),
@@ -101,13 +105,15 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: AppSpace.s16),
         _Section(
           title: 'Storage',
-          body: 'Recordings: ${size == null ? '…' : _mb(size)}. Speech models: 232 MB. Everything stays on this phone '
+          body:
+              'Recordings: ${size == null ? '…' : _mb(size)}. Speech models: 232 MB. Everything stays on this phone '
               'until you delete it or uninstall the app.',
         ),
         const SizedBox(height: AppSpace.s16),
         _Section(
           title: 'Арислушай $kAppVersion',
-          body: 'Offline Russian lecture captions with translation, for students.\n\n'
+          body:
+              'Offline Russian lecture captions with translation, for students.\n\n'
               'Built with sherpa-onnx (Apache 2.0), GigaAM v3 by the GigaChat team (MIT), Silero VAD (MIT), Google ML '
               'Kit translation, Fluent Emoji 3D by Microsoft (MIT), Phosphor icons (MIT), Plus Jakarta Sans and '
               'JetBrains Mono (OFL).',
@@ -124,7 +130,8 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-String _mb(int bytes) => bytes < 1 << 20 ? '${(bytes / 1024).round()} KB' : '${(bytes / (1 << 20)).toStringAsFixed(0)} MB';
+String _mb(int bytes) =>
+    bytes < 1 << 20 ? '${(bytes / 1024).round()} KB' : '${(bytes / (1 << 20)).toStringAsFixed(0)} MB';
 
 class _Section extends StatelessWidget {
   const _Section({required this.title, this.body, this.child});

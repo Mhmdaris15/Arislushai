@@ -276,12 +276,7 @@ class AppTypography {
 }
 
 class AppTheme extends InheritedWidget {
-  const AppTheme({
-    super.key,
-    this.colors = AppColors.light,
-    required this.typography,
-    required super.child,
-  });
+  const AppTheme({super.key, this.colors = AppColors.light, required this.typography, required super.child});
 
   /// The light or dark palette with its matching type styles.
   factory AppTheme.standard({Key? key, Brightness brightness = Brightness.light, required Widget child}) {

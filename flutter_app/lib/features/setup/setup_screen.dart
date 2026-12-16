@@ -102,7 +102,10 @@ class SetupScreen extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Text('Setting', style: t.heroLight), Text('things up', style: t.heroBold)],
+                  children: [
+                    Text('Setting', style: t.heroLight),
+                    Text('things up', style: t.heroBold),
+                  ],
                 ),
               ),
               const Illustration('package', size: 80),
@@ -130,17 +133,11 @@ class SetupScreen extends StatelessWidget {
                       ),
                       const Spacer(),
                       if (phase == SetupPhase.downloading && s.bytesPerSecond > 0)
-                        Text(
-                          '${_mb(s.bytesPerSecond)}/s',
-                          style: t.metricSmall.copyWith(color: c.onObsidianMuted),
-                        ),
+                        Text('${_mb(s.bytesPerSecond)}/s', style: t.metricSmall.copyWith(color: c.onObsidianMuted)),
                     ],
                   ),
                   const SizedBox(height: AppSpace.s16),
-                  Text(
-                    '${(s.fraction * 100).floor()}%',
-                    style: t.metricLarge.copyWith(color: c.onObsidian),
-                  ),
+                  Text('${(s.fraction * 100).floor()}%', style: t.metricLarge.copyWith(color: c.onObsidian)),
                   const SizedBox(height: AppSpace.s8),
                   _Bar(fraction: s.fraction, color: c.accent, track: c.obsidianRaised),
                   const SizedBox(height: AppSpace.s8),
@@ -169,9 +166,7 @@ class SetupScreen extends StatelessWidget {
                       Expanded(child: Text(p.title, style: t.body)),
                       Text(
                         s.receivedOf(p) >= p.bytes ? 'Ready' : _mb(p.bytes.toDouble()),
-                        style: t.metricSmall.copyWith(
-                          color: s.receivedOf(p) >= p.bytes ? c.offlineReady : c.inkMuted,
-                        ),
+                        style: t.metricSmall.copyWith(color: s.receivedOf(p) >= p.bytes ? c.offlineReady : c.inkMuted),
                       ),
                     ],
                   ),
@@ -199,11 +194,7 @@ class SetupScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpace.s8),
                       Expanded(
-                        child: PillButton(
-                          label: 'Check again',
-                          style: PillButtonStyle.light,
-                          onPressed: s.run,
-                        ),
+                        child: PillButton(label: 'Check again', style: PillButtonStyle.light, onPressed: s.run),
                       ),
                     ],
                   ),
@@ -263,7 +254,10 @@ class _Bar extends StatelessWidget {
             child: FractionallySizedBox(
               widthFactor: fraction.clamp(0.0, 1.0),
               heightFactor: 1, // without it the empty fill collapses to 0 px tall
-              child: DecoratedBox(key: const Key('setup-progress-fill'), decoration: BoxDecoration(color: color)),
+              child: DecoratedBox(
+                key: const Key('setup-progress-fill'),
+                decoration: BoxDecoration(color: color),
+              ),
             ),
           ),
         ),

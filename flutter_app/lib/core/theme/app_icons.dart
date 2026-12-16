@@ -14,7 +14,8 @@ abstract final class AppIcon {
     regular: IconData(0xe326, fontFamily: 'PhosphorRegular'),
     fill: IconData(0xe326, fontFamily: 'PhosphorFill'),
   );
-  static const IconPair history = ( // clock-counter-clockwise
+  static const IconPair history = (
+    // clock-counter-clockwise
     regular: IconData(0xe1a0, fontFamily: 'PhosphorRegular'),
     fill: IconData(0xe1a0, fontFamily: 'PhosphorFill'),
   );
